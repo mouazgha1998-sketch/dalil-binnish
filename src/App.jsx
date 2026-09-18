@@ -1,481 +1,29 @@
 // ==================== IMPORTS ====================
 import React, { useState, useEffect, useRef } from "react";
 import AdminDashboard from "./AdminDashboard";
-
-// ==================== ENVIRONMENT VARIABLES ====================
-const SITE_URL = import.meta.env.VITE_SITE_URL || "https://dalil-binnish.netlify.app"
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL; 
-const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_KEY;
-
-// ==================== CONSTANTS ====================
-const CACHE_DURATION = 5 * 60 * 1000;
-
-// OneSignal Configuration
-const ONESIGNAL_APP_ID = import.meta.env.VITE_ONESIGNAL_APP_ID;
-const ONESIGNAL_API_KEY = import.meta.env.VITE_ONESIGNAL_API_KEY;
-
-// Mock Data
-const MOCK_CATEGORIES = [
-  { id: 1, name: "الطوارئ والإسعاف" },
-  { id: 2, name: "المشافي والعيادات" },
-  { id: 3, name: "الصيدليات" },
-  { id: 4, name: "خدمات البلدية" },
-];
-
-const MOCK_CONTACTS = [
-  { id: 1, name: " ", phone: "", category_id: 1 },
-  { id: 2, name: "", phone: "", category_id: 1 },
-  { id: 3, name: "  ", phone: "", category_id: 2 },
-  { id: 4, name: " ", phone: "", category_id: 2 },
-  { id: 5, name: " =", phone: "", category_id: 3 },
-  { id: 6, name: " ", phone: "", category_id: 4 },
-];
-
-const MOCK_TICKER = "تأكد من إتصالك بالإنترن";
-
-// Default Editor Permissions
-const DEFAULT_PERMS = {
-  contacts: true, news: true, obituary: true, ads: true, lost: true,
-  links: true, transport: true, mosques: true, electricity: true,
-  water: true, events: true, gallery: true, poll: true, ticker: false,
-  realestate: true, pharmacy: true,
-};
-
-// ==================== SERVICE WORKER ====================
-if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(err => console.log("SW error:", err));
-  });
-}
-
-// ==================== ERROR HANDLING & LOGGING ====================
-
-// --- Error Logger ---
-class ErrorLogger {
-  static log(error, context = "") {
-    const timestamp = new Date().toISOString();
-    const errorInfo = {
-      timestamp,
-      context,
-      message: error?.message || "خطأ غير معروف",
-      stack: error?.stack || "",
-      type: error?.name || "Error",
-    };
-    
-    // تسجيل في localStorage للأخطاء الهامة
-    if (error?.name === "NetworkError" || error?.message?.includes("Supabase")) {
-      try {
-        const logs = JSON.parse(localStorage.getItem("error_logs") || "[]");
-        logs.push(errorInfo);
-        if (logs.length > 50) logs.shift(); // احفظ آخر 50 خطأ
-        localStorage.setItem("error_logs", JSON.stringify(logs));
-      } catch (e) {
-        console.warn("خطأ في حفظ السجلات:", e);
-      }
-    }
-    
-    console.error(`[${context}] ${errorInfo.type}:`, error);
-    return errorInfo;
-  }
-
-  static clear() {
-    try {
-      localStorage.removeItem("error_logs");
-    } catch (e) {
-      console.warn("خطأ في حذف السجلات:", e);
-    }
-  }
-}
-
-// --- API Error Handler ---
-function getErrorMessage(error, defaultMsg = "حدث خطأ. يرجى المحاولة لاحقاً") {
-  if (!error) return defaultMsg;
-  
-  if (typeof error === "string") return error;
-  
-  // معالجة أخطاء الشبكة
-  if (error.message?.includes("Failed to fetch")) {
-    return "خطأ في الاتصال بالشبكة. تحقق من اتصالك بالإنترنت";
-  }
-  
-  // معالجة أخطاء Supabase
-  if (error.message?.includes("401")) {
-    return "جلسة انتهاء صلاحيتها. يرجى تسجيل الدخول مجدداً";
-  }
-  
-  if (error.message?.includes("403")) {
-    return "ليس لديك صلاحية للقيام بهذا الإجراء";
-  }
-  
-  if (error.message?.includes("404")) {
-    return "البيانات المطلوبة غير موجودة";
-  }
-  
-  if (error.message?.includes("500")) {
-    return "خطأ في الخادم. يرجى المحاولة لاحقاً";
-  }
-  
-  return error.message || defaultMsg;
-}
-
-// ==================== UTILITY FUNCTIONS ====================
-
-// --- Supabase Functions ---
-async function supabase(table, method = "GET", body = null, filter = "") {
-  try {
-    const url = `${SUPABASE_URL}/rest/v1/${table}${filter}`;
-    const headers = {
-      apikey: SUPABASE_KEY,
-      Authorization: `Bearer ${SUPABASE_KEY}`,
-      "Content-Type": "application/json",
-      Prefer: method === "POST" ? "return=representation" : "return=minimal",
-    };
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10 ثانية timeout
-
-    const res = await fetch(url, { 
-      method, 
-      headers, 
-      body: body ? JSON.stringify(body) : null,
-      signal: controller.signal 
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!res.ok) {
-      const err = await res.text();
-      const errorMsg = `Supabase Error [${res.status}]: ${err}`;
-      ErrorLogger.log(new Error(errorMsg), `Supabase:${table}`);
-      throw new Error(getErrorMessage(new Error(errorMsg)));
-    }
-
-    const text = await res.text();
-    return text ? JSON.parse(text) : true;
-  } catch (e) {
-    ErrorLogger.log(e, `Supabase:${table}`);
-    
-    if (e.name === "AbortError") {
-      throw new Error("انتهت مهلة الطلب. حاول مجدداً");
-    }
-    
-    throw new Error(getErrorMessage(e));
-  }
-}
-
-// --- Cache Functions ---
-function getCache(key) {
-  try {
-    const item = localStorage.getItem("cache_" + key);
-    if (!item) return null;
-    const { data, timestamp } = JSON.parse(item);
-    if (Date.now() - timestamp > CACHE_DURATION) { localStorage.removeItem("cache_" + key); return null; }
-    return data;
-  } catch { return null; }
-}
-
-function setCache(key, data) {
-  try { localStorage.setItem("cache_" + key, JSON.stringify({ data, timestamp: Date.now() })); } catch {}
-}
-
-function clearCache(key) { localStorage.removeItem("cache_" + key); }
-
-// --- Password/Security Functions ---
-async function hashPassword(password) {
-  try {
-    if (!password || typeof password !== "string") {
-      throw new Error("كلمة المرور يجب أن تكون نصاً غير فارغ");
-    }
-    
-    const encoder = new TextEncoder();
-    const data = encoder.encode(password);
-    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
-  } catch (e) {
-    ErrorLogger.log(e, "hashPassword");
-    throw new Error(getErrorMessage(e, "خطأ في تشفير كلمة المرور"));
-  }
-}
-
-// --- Date/Time Functions ---
-function relativeTime(dateStr) {
-  try {
-    if (!dateStr) return "تاريخ غير صحيح";
-    
-    const date = new Date(dateStr);
-    if (isNaN(date.getTime())) {
-      throw new Error("صيغة التاريخ غير صحيحة");
-    }
-    
-    const diff = Date.now() - date.getTime();
-    const mins  = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days  = Math.floor(diff / 86400000);
-    
-    if (mins < 1)   return "الآن";
-    if (mins < 60)  return `منذ ${mins} دقيقة`;
-    if (hours < 24) return `منذ ${hours} ساعة`;
-    if (days < 30)  return `منذ ${days} يوم`;
-    return date.toLocaleDateString("ar-SY");
-  } catch (e) {
-    ErrorLogger.log(e, "relativeTime");
-    return "تاريخ غير صحيح";
-  }
-}
-
-// --- Notification Functions ---
-async function sendNotification(title, body, section) {
-  try {
-    // التحقق من المدخلات
-    if (!title || !body) {
-      throw new Error("العنوان والمحتوى مطلوبان");
-    }
-
-    // حفظ الإشعار في قاعدة البيانات
-    await supabase("notifications", "POST", { title, body, section });
-    await cleanOldNotifications();
-
-    // إرسال إشعار فوري لجميع المشتركين
-    if (ONESIGNAL_APP_ID && ONESIGNAL_API_KEY) {
-      await fetch("https://onesignal.com/api/v1/notifications", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Basic ${ONESIGNAL_API_KEY}`,
-        },
-        body: JSON.stringify({
-          app_id: ONESIGNAL_APP_ID,
-          included_segments: ["All"],
-          headings: { ar: title, en: title },
-          contents: { ar: body, en: body },
-          url: SITE_URL,
-        }),
-      });
-    }
-  } catch (e) {
-    ErrorLogger.log(e, "sendNotification");
-    // لا نرمي الخطأ - الإشعارات ليست حرجة
-    console.warn("تحذير في الإشعارات:", e.message);
-  }
-}
-
-async function cleanOldNotifications() {
-  try {
-    const data = await supabase("notifications", "GET", null, "?order=created_at.asc");
-    if (data && Array.isArray(data) && data.length > 10) {
-      const toDelete = data.slice(0, data.length - 10);
-      for (const n of toDelete) {
-        if (n?.id) {
-          await supabase("notifications", "DELETE", null, `?id=eq.${n.id}`);
-        }
-      }
-    }
-  } catch (e) {
-    ErrorLogger.log(e, "cleanOldNotifications");
-    // لا نرمي الخطأ - تنظيف البيانات ليس حرجاً
-  }
-}
-
-async function logVisitor() {
-  try {
-    const lastVisit = localStorage.getItem("last_visit_date");
-    const today = new Date().toDateString();
-    if (lastVisit !== today) {
-      await supabase("visitor_logs", "POST", { visited_at: new Date().toISOString() });
-      localStorage.setItem("last_visit_date", today);
-    }
-  } catch (e) {
-    ErrorLogger.log(e, "logVisitor");
-    // لا نرمي الخطأ - تسجيل الزيارات ليس حرجاً
-  }
-}
-
-// --- Permission Check Function ---
-function canDo(section, isAdmin, adminRole, editorPerms) {
-  if (!isAdmin) return false;
-  if (adminRole === "super") return true;
-  return editorPerms?.[section] !== false;
-}
+import { SITE_URL, MOCK_CATEGORIES, MOCK_CONTACTS, MOCK_TICKER, DEFAULT_PERMS } from "@/config/constants";
+import { supabase } from "@/lib/supabase";
+import { getCache, setCache, clearCache } from "@/lib/cache";
+import { ErrorLogger, getErrorMessage } from "@/lib/errors";
+import { hashPassword, canDo } from "@/lib/auth";
+import { sendNotification, cleanOldNotifications, logVisitor } from "@/lib/notifications";
+import { savePendingRequest, retryPendingRequests } from "@/lib/pendingRequests";
+import { relativeTime } from "@/lib/date";
+import { useBackButton } from "@/hooks/useBackButton";
+import ErrorAlert from "@/components/common/ErrorAlert";
+import CommonErrorBoundary from "@/components/common/ErrorBoundary";
+import BanshLogo from "@/components/common/BanshLogo";
+import Icon from "@/components/common/Icon";
+import ExtractedGlobalStyles from "@/components/common/GlobalStyles";
+import AppHeader from "@/components/layout/AppHeader";
+import LayoutDrawer from "@/components/layout/Drawer";
+import LayoutNewsTicker from "@/components/layout/NewsTicker";
+import LayoutNotifBell from "@/components/layout/NotifBell";
+import AlertBanner from "@/components/layout/AlertBanner";
 
 // ==================== ERROR BOUNDARY & FALLBACK COMPONENTS ====================
 
-class ErrorBoundary extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error) {
-    return { hasError: true, error };
-  }
-
-  componentDidCatch(error, errorInfo) {
-    ErrorLogger.log(error, "ErrorBoundary");
-  }
-
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div style={{
-          padding: "20px",
-          background: "#fadbd8",
-          border: "2px solid #c0392b",
-          borderRadius: "8px",
-          margin: "20px",
-          textAlign: "center",
-          direction: "rtl"
-        }}>
-          <h3 style={{ color: "#c0392b", marginBottom: "10px" }}>⚠️ حدث خطأ</h3>
-          <p style={{ color: "#922b21", marginBottom: "10px" }}>
-            عذراً، حدث خطأ غير متوقع. يرجى تحديث الصفحة أو المحاولة لاحقاً.
-          </p>
-          <button 
-            onClick={() => window.location.reload()}
-            style={{
-              background: "#c0392b",
-              color: "white",
-              border: "none",
-              padding: "10px 20px",
-              borderRadius: "6px",
-              cursor: "pointer",
-              fontFamily: "'Cairo', sans-serif"
-            }}
-          >
-            تحديث الصفحة
-          </button>
-        </div>
-      );
-    }
-
-    return this.props.children;
-  }
-}
-
-// --- Error Toast/Alert Component ---
-function ErrorAlert({ message, onClose, duration = 5000 }) {
-  useEffect(() => {
-    if (!message) return;
-    const timer = setTimeout(onClose, duration);
-    return () => clearTimeout(timer);
-  }, [message, onClose, duration]);
-
-  if (!message) return null;
-
-  return (
-    <div style={{
-      position: "fixed",
-      bottom: "20px",
-      left: "20px",
-      right: "20px",
-      background: "#c0392b",
-      color: "white",
-      padding: "16px",
-      borderRadius: "8px",
-      boxShadow: "0 4px 12px rgba(0,0,0,0.3)",
-      direction: "rtl",
-      fontFamily: "'Cairo', sans-serif",
-      fontSize: "14px",
-      zIndex: 9999,
-      animation: "slideIn 0.3s ease-out",
-      display: "flex",
-      alignItems: "center",
-      gap: "12px",
-    }}>
-      <span style={{ fontSize: "18px" }}>❌</span>
-      <div>{message}</div>
-      <button
-        onClick={onClose}
-        style={{
-          background: "rgba(255,255,255,0.3)",
-          border: "none",
-          color: "white",
-          cursor: "pointer",
-          padding: "4px 8px",
-          borderRadius: "4px",
-          marginLeft: "auto"
-        }}
-      >
-        ✕
-      </button>
-    </div>
-  );
-}
-
-// ==================== ICON COMPONENT ====================
-const BanshLogo = ({ size = 32 }) => (
-  <svg width={size} height={size} viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-    {/* المفتاح */}
-    <g>
-      {/* رأس المفتاح */}
-      <circle cx="60" cy="80" r="35" stroke="#001f3f" strokeWidth="8" fill="none"/>
-      <circle cx="60" cy="50" r="8" fill="#001f3f"/>
-      
-      {/* جسم المفتاح */}
-      <rect x="85" y="70" width="70" height="20" rx="10" fill="#001f3f"/>
-      
-      {/* الأسنان */}
-      <line x1="110" y1="70" x2="110" y2="90" stroke="#001f3f" strokeWidth="6"/>
-      <line x1="125" y1="70" x2="125" y2="90" stroke="#001f3f" strokeWidth="6"/>
-      <line x1="140" y1="70" x2="140" y2="90" stroke="#001f3f" strokeWidth="6"/>
-      
-      {/* الحلقات البنية */}
-      <circle cx="65" cy="80" r="12" fill="#c97137" opacity="0.7"/>
-      <circle cx="95" cy="80" r="10" fill="#c97137" opacity="0.7"/>
-    </g>
-  </svg>
-);
-
-const Icon = ({ name, size = 20, color = "currentColor" }) => {
-  const icons = {
-    bell:        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>,
-    menu:        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>,
-    close:       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
-    phone:       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 8.81 19.79 19.79 0 01.22 3a2 2 0 012-2.18h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.91 8.91a16 16 0 006.18 6.18l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>,
-    copy:        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>,
-    check:       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>,
-    bolt:        <svg width={size} height={size} viewBox="0 0 24 24" fill={color} stroke="none"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
-    contacts:    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>,
-    news:        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l4 4v10a2 2 0 01-2 2z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>,
-    obituary:    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M12 2a5 5 0 00-5 5c0 3 5 9 5 9s5-6 5-9a5 5 0 00-5-5z"/><circle cx="12" cy="7" r="1.5" fill={color}/></svg>,
-    lost:        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>,
-    ads:         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>,
-    links:       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>,
-    transport:   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>,
-    settings:    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M19.07 19.07l-1.41-1.41M4.93 19.07l1.41-1.41M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>,
-    admin:       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>,
-    home:        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>,
-    plus:        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
-    trash:       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>,
-    edit:        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>,
-    chevronDown: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5"><polyline points="6 9 12 15 18 9"/></svg>,
-    chevronUp:   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5"><polyline points="18 15 12 9 6 15"/></svg>,
-    mosque:      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><line x1="12" y1="2" x2="12" y2="5"/><path d="M10 5 Q12 3 14 5"/><path d="M6 10 Q12 6 18 10"/><rect x="4" y="10" width="16" height="10"/><rect x="9" y="14" width="6" height="6"/><line x1="4" y1="10" x2="4" y2="7"/><line x1="4" y1="7" x2="6" y2="7"/><line x1="20" y1="10" x2="20" y2="7"/><line x1="20" y1="7" x2="18" y2="7"/></svg>,
-    city:        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><rect x="3" y="10" width="4" height="11"/><rect x="10" y="6" width="4" height="15"/><rect x="17" y="3" width="4" height="18"/><line x1="1" y1="21" x2="23" y2="21"/></svg>,
-    search:      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
-    currency:    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M9 14.5s.9 1.5 3 1.5 3-1 3-2.5-1.2-2-3-2.5-3-1-3-2.5S10.1 6 12 6s3 1.5 3 1.5"/><line x1="12" y1="4" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="20"/></svg>,
-  };
-  return icons[name] || null;
-};
-
 // ==================== COMPONENT: NEWS TICKER ====================
-function NewsTicker({ text, isAdmin, onEdit }) {
-  return (
-    <div style={{ background: "linear-gradient(135deg, #ef5350 0%, #dc2626 100%)", color: "#fff", display: "flex", alignItems: "center", overflow: "hidden", height: "44px", boxShadow: "0 6px 20px rgba(220, 38, 38, 0.3)", animation: "glow 3s ease-in-out infinite" }}>
-      <div style={{ background: "#dc2626", padding: "0 16px", height: "100%", display: "flex", alignItems: "center", fontFamily: "'Cairo', sans-serif", fontWeight: "800", fontSize: "13px", whiteSpace: "nowrap", flexShrink: 0, backdropFilter: "blur(4px)", letterSpacing: "1px", color: "#fff" }}>🔔 عاجل</div>
-      <div style={{ flex: 1, overflow: "hidden" }}>
-        <style>{`@keyframes ticker{0%{transform:translateX(-100%)}100%{transform:translateX(100vw)}}.ticker-text{display:inline-block;white-space:nowrap;animation:ticker 30s linear infinite;font-family:'Cairo',sans-serif;font-size:14px;font-weight:600;color:#fff}`}</style>
-        <span className="ticker-text">{text}</span>
-      </div>
-      {isAdmin && (
-        <button onClick={onEdit} style={{ background: "rgba(255,255,255,0.3)", border: "none", color: "#fff", padding: "8px 12px", cursor: "pointer", flexShrink: 0, marginLeft: "12px", borderRadius: "8px", transition: "all 0.3s" }}>
-          <Icon name="edit" size={16} />
-        </button>
-      )}
-    </div>
-  );
-}
-
 // ==================== COMPONENT: ELECTRICITY STATUS ====================
 function ElectricityStatus({ status, isAdmin, onToggle, timer, reason }) {
   const isOn = status === "on";
@@ -527,7 +75,7 @@ function ElectricityAdCard({ elecStatus, elecTimer, elecReason, isAdmin, onToggl
   }, [adData?.is_active, adData?.title]);
 
   return (
-    <div className="flip-card">
+    <div className="flip-card" style={{ cursor: isAdmin ? "pointer" : "default", pointerEvents: isAdmin ? "auto" : "none" }}>
       <div className={`flip-card-inner ${isFlipped ? "flipped" : ""}`}>
 
         {/* ── الوجه الأمامي: الكهرباء ── */}
@@ -575,7 +123,7 @@ function ElectricityAdCard({ elecStatus, elecTimer, elecReason, isAdmin, onToggl
               </div>
             </div>
             {isAdmin && (
-              <button onClick={onToggle} style={{
+              <button onClick={(e) => { e.stopPropagation(); if (!isAdmin) return; onToggle(); }} style={{
                 background: elecStatus === "on" ? "#e74c3c" : "#27ae60",
                 border: "none", color: "#fff", borderRadius: "8px",
                 padding: "8px 14px", cursor: "pointer",
@@ -642,6 +190,222 @@ function ElectricityAdCard({ elecStatus, elecTimer, elecReason, isAdmin, onToggl
     </div>
   );
 }
+
+function ElectricityAnalyticsPage({ elecStatus, elecTimer, elecReason, onBack, isAdmin, onToggle }) {
+  const [loading, setLoading] = useState(true);
+  const [percentages, setPercentages] = useState(null);
+  const [labels, setLabels] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchAndCompute = async () => {
+      setLoading(true);
+
+      const now = new Date();
+      // last 7 days (including today)
+      const days = 7;
+      const dayStarts = [];
+      for (let i = days - 1; i >= 0; i--) {
+        const d = new Date(now);
+        d.setHours(0, 0, 0, 0);
+        d.setDate(d.getDate() - i);
+        dayStarts.push(new Date(d));
+      }
+
+      const earliest = new Date(dayStarts[0]);
+      const earliestFetch = new Date(earliest);
+      earliestFetch.setDate(earliestFetch.getDate() - 1); // fetch one day earlier to know prior state
+
+      // Helper to parse events from Supabase or localStorage
+      let events = [];
+      try {
+        const resBefore = await supabase("electricity_events", "GET", null, `?event_at=lt.${earliest.toISOString()}&order=event_at.desc&limit=1`);
+        const res = await supabase("electricity_events", "GET", null, `?event_at=gte.${earliestFetch.toISOString()}&order=event_at.asc`);
+        // Combine: last before + events from earliestFetch..now
+        if (resBefore && resBefore.length > 0) events.push(resBefore[0]);
+        if (res && Array.isArray(res)) events = events.concat(res);
+      } catch (e) {
+        // fallback to localStorage
+        try {
+          const local = JSON.parse(localStorage.getItem("elec_events") || "[]");
+          events = (local || []).map(ev => ({ ...ev, event_at: ev.event_at }));
+          events.sort((a, b) => new Date(a.event_at) - new Date(b.event_at));
+          // ensure we have at least a prior state marker
+          // nothing else to do
+        } catch (e2) {
+          events = [];
+        }
+      }
+
+      // Normalize events: ensure ascending order and ISO strings
+      events = events.map(ev => ({ status: ev.status, event_at: new Date(ev.event_at).toISOString(), reason: ev.reason || null }));
+
+      // If no events at all, assume stable current state for all days
+      if (events.length === 0) {
+        const vals = dayStarts.map(() => (elecStatus === "on" ? 100 : 0));
+        if (!cancelled) {
+          setPercentages(vals);
+          setLabels(dayStarts.map(d => d.toLocaleDateString("ar-SA", { weekday: "short" })));
+          setLoading(false);
+        }
+        return;
+      }
+
+      // For computation, build a timeline array with {ts: Date, status}
+      const timeline = [];
+      // If first event is after earliest start, we need to know prior status
+      // Use first event before earliest if provided (we included it as first element when available)
+      for (const ev of events) timeline.push({ ts: new Date(ev.event_at), status: ev.status });
+
+      const results = [];
+      for (let i = 0; i < dayStarts.length; i++) {
+        const dayStart = new Date(dayStarts[i]);
+        const dayEnd = new Date(dayStart);
+        dayEnd.setDate(dayEnd.getDate() + 1);
+
+        let onMillis = 0;
+
+        // determine initial status at dayStart by looking at last timeline event before dayStart
+        let currentStatus = elecStatus; // fallback to current status
+        for (let j = timeline.length - 1; j >= 0; j--) {
+          if (timeline[j].ts <= dayStart) { currentStatus = timeline[j].status; break; }
+        }
+
+        // iterate through timeline events that intersect this day
+        let cursor = new Date(dayStart);
+        for (let j = 0; j < timeline.length; j++) {
+          const ev = timeline[j];
+          if (ev.ts <= dayStart) continue;
+          if (ev.ts >= dayEnd) break;
+
+          const segEnd = new Date(ev.ts);
+          if (currentStatus === "on") {
+            onMillis += segEnd - cursor;
+          }
+          // advance
+          cursor = new Date(ev.ts);
+          currentStatus = ev.status;
+        }
+
+        // tail from last cursor to dayEnd
+        if (cursor < dayEnd && currentStatus === "on") {
+          onMillis += dayEnd - cursor;
+        }
+
+        const total = dayEnd - dayStart;
+        const pct = Math.round((onMillis / total) * 100);
+        results.push(isNaN(pct) ? 0 : pct);
+      }
+
+      if (!cancelled) {
+        setPercentages(results);
+        setLabels(dayStarts.map(d => d.toLocaleDateString("ar-SA", { weekday: "short" })));
+        setLoading(false);
+      }
+    };
+
+    fetchAndCompute();
+    return () => { cancelled = true; };
+  }, [elecStatus]);
+
+  const themeColor = "#667eea";
+  const secondaryColor = "#8b5cf6";
+
+  const displayValues = percentages || [];
+
+  return (
+    <div style={{ padding: "16px", background: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)", minHeight: "calc(100vh - 140px)" }}>
+      <button
+        onClick={onBack}
+        style={{
+          background: "#fff",
+          border: "1px solid #dbeafe",
+          color: "#4f46e5",
+          borderRadius: "999px",
+          padding: "8px 14px",
+          cursor: "pointer",
+          fontFamily: "'Cairo', sans-serif",
+          fontWeight: "700",
+          marginBottom: "12px",
+          boxShadow: "0 4px 12px rgba(79,70,229,0.12)",
+        }}
+      >
+        ↩ الرجوع
+      </button>
+
+      <div style={{ background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)", borderRadius: "20px", padding: "18px", color: "#fff", boxShadow: "0 10px 30px rgba(102, 126, 234, 0.25)" }}>
+        <div style={{ fontSize: "14px", opacity: 0.9, marginBottom: "6px" }}>📈 مؤشر التوفر الأسبوعي</div>
+        <div style={{ fontSize: "22px", fontWeight: "800" }}>
+          {elecStatus === "on" ? "الكهرباء مستقرة هذا الأسبوع" : "تم تسجيل انخفاض مؤقت في التوفر"}
+        </div>
+        <div style={{ marginTop: "8px", fontSize: "13px", opacity: 0.95 }}>
+          {elecTimer || "لا يوجد مؤقت متاح حالياً"}
+          {elecReason ? ` • السبب: ${elecReason}` : ""}
+        </div>
+      </div>
+
+      <div style={{ background: "#fff", borderRadius: "20px", padding: "16px", marginTop: "14px", boxShadow: "0 8px 24px rgba(15, 23, 42, 0.08)" }}>
+        <div style={{ fontSize: "15px", fontWeight: "800", color: "#0f172a", marginBottom: "12px" }}>الاستقرار الأسبوعي</div>
+        <svg viewBox="0 0 320 180" width="100%" height="180" role="img" aria-label="electricity chart">
+          <line x1="20" y1="140" x2="300" y2="140" stroke="#cbd5e1" strokeWidth="2" />
+          <line x1="20" y1="30" x2="20" y2="140" stroke="#cbd5e1" strokeWidth="2" />
+          {[0, 1, 2, 3, 4].map((step) => (
+            <line key={step} x1="20" y1={40 + step * 25} x2="300" y2={40 + step * 25} stroke="#e2e8f0" strokeWidth="1" />
+          ))}
+          {displayValues.length > 0 && (
+            displayValues.map((value, index) => {
+              const x = 40 + index * 36;
+              const barHeight = (value / 100) * 90;
+              const y = 140 - barHeight;
+              return (
+                <g key={index}>
+                  <rect x={x} y={y} width="28" height={barHeight} rx="6" fill={themeColor} />
+                  <text x={x + 14} y="162" textAnchor="middle" fontSize="10" fill="#64748b" fontFamily="Cairo, sans-serif">
+                    {labels[index] || ""}
+                  </text>
+                  <text x={x + 14} y={y - 6} textAnchor="middle" fontSize="10" fill="#0f172a" fontFamily="Cairo, sans-serif">
+                    {value}%
+                  </text>
+                </g>
+              );
+            })
+          )}
+          {loading && (
+            <g>
+              {/* show 7 gray placeholders */}
+              {[...Array(7)].map((_, i) => {
+                const x = 40 + i * 36;
+                return <rect key={i} x={x} y={70} width="28" height={60} rx="6" fill="#f1f5f9" />;
+              })}
+            </g>
+          )}
+        </svg>
+      </div>
+
+      {isAdmin && (
+        <button
+          onClick={onToggle}
+          style={{
+            width: "100%",
+            marginTop: "14px",
+            padding: "12px",
+            border: "none",
+            borderRadius: "14px",
+            background: elecStatus === "on" ? "#ef4444" : "#10b981",
+            color: "#fff",
+            fontFamily: "'Cairo', sans-serif",
+            fontWeight: "800",
+            cursor: "pointer",
+          }}
+        >
+          {elecStatus === "on" ? "قطع الكهرباء الآن" : "تشغيل الكهرباء الآن"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 // ==================== HOME GRID ====================
 const SECTIONS = [
   { id: "contacts",     label: "جهات الاتصال",   icon: "contacts",   color: "#059669", gradient: "linear-gradient(135deg, #059669 0%, #047857 100%)" },
@@ -702,7 +466,10 @@ function ContactsPage({ isAdmin, adminRole, editorPerms }) {
   const [showAddCat, setShowAddCat] = useState(false);
   const [newCatName, setNewCatName] = useState("");
   const [addingContact, setAddingContact] = useState(null);
-  const [newContact, setNewContact] = useState({ name: "", phone: "" });
+  const [newContact, setNewContact] = useState({ name: "", phone: "", description: "" });
+  const [editingContactId, setEditingContactId] = useState(null);
+  const [savingContact, setSavingContact] = useState(false);
+  const [selectedContact, setSelectedContact] = useState(null);
 
   const canEdit = canDo("contacts", isAdmin, adminRole, editorPerms);
 
@@ -754,22 +521,105 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
     loadData();
   };
 
+  const buildContactBody = (catId, values = newContact) => {
+    const base = {
+      name: values.name?.trim(),
+      phone: values.phone?.trim(),
+      category_id: catId,
+    };
+    if (values.description && values.description.trim()) {
+      base.description = values.description.trim();
+    }
+    return base;
+  };
+
   const addContact = async catId => {
-    if (!newContact.name || !newContact.phone) return;
-    const res = await supabase("contacts", "POST", { name: newContact.name, phone: newContact.phone, category_id: catId });
-    if (res) loadData(); else setContacts(p => [...p, { id: Date.now(), ...newContact, category_id: catId }]);
-    setNewContact({ name: "", phone: "" }); setAddingContact(null);
+    if (!newContact.name || !newContact.phone) { alert('الاسم والرقم مطلوبان'); return; }
+    setSavingContact(true);
+    try {
+      const body = buildContactBody(catId, newContact);
+
+      async function saveWithFallback(method, requestBody, filter) {
+        try {
+          return await supabase("contacts", method, requestBody, filter);
+        } catch (err) {
+          const msg = String(err?.message || "");
+          if (msg.includes("description") || msg.includes("column") || msg.includes("does not exist")) {
+            const safeBody = { ...requestBody };
+            delete safeBody.description;
+            return await supabase("contacts", method, safeBody, filter);
+          }
+          throw err;
+        }
+      }
+
+      if (editingContactId) {
+        console.log('Updating contact', editingContactId, body);
+        await saveWithFallback("PATCH", body, `?id=eq.${editingContactId}`);
+        setEditingContactId(null);
+      } else {
+        console.log('Creating contact', body);
+        try {
+          const res = await saveWithFallback("POST", body, "");
+          console.log('Supabase POST response:', res);
+          if (!res) setContacts(p => [...p, { id: Date.now(), ...newContact, category_id: catId }]);
+        } catch (err) {
+          console.warn('POST failed, saving pending locally', err);
+          savePendingRequest({ table: 'contacts', method: 'POST', body: { ...body }, filter: '' });
+          setContacts(p => [...p, { id: Date.now(), ...newContact, category_id: catId, _pending: true }]);
+        }
+      }
+      setNewContact({ name: "", phone: "", description: "" }); setAddingContact(null);
+      clearCache("contacts"); clearCache("categories");
+      await loadData();
+    } catch (e) {
+      console.error('Failed to save contact:', e);
+      alert(getErrorMessage(e));
+    } finally {
+      setSavingContact(false);
+    }
   };
 
   const deleteContact = async id => {
     if (!confirm("حذف جهة الاتصال؟")) return;
-    await supabase("contacts", "DELETE", null, `?id=eq.${id}`); loadData();
+    await supabase("contacts", "DELETE", null, `?id=eq.${id}`);
+    clearCache("contacts"); clearCache("categories");
+    loadData();
   };
 
   const filtered = contacts.filter(c => c.name.includes(search) || c.phone.includes(search));
 
   return (
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
+      {selectedContact && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 9999 }} onClick={() => setSelectedContact(null)}>
+          <div onClick={e => e.stopPropagation()} style={{ width: "92%", maxWidth: "480px", background: "#fff", borderRadius: "12px", padding: "18px", boxShadow: "0 20px 60px rgba(2,6,23,0.4)", fontFamily: "'Cairo', sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <div style={{ fontWeight: "900", fontSize: "18px" }}>{selectedContact.name}</div>
+              <button onClick={() => setSelectedContact(null)} style={{ background: "transparent", border: "none", fontSize: "20px", cursor: "pointer" }}>✕</button>
+            </div>
+            <div style={{ color: "#334155", marginBottom: "12px", fontSize: "14px" }}>{selectedContact.description || "لا يوجد وصف متاح"}</div>
+            <div style={{ display: "flex", gap: "8px" }}>
+              <a href={`https://wa.me/${selectedContact.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noreferrer" style={{ flex: 1, textDecoration: "none" }}>
+                <button style={{ width: "100%", padding: "12px", background: "#25D366", color: "#fff", border: "none", borderRadius: "10px", fontWeight: "800", cursor: "pointer" }}>
+                  افتح محادثة واتساب
+                </button>
+              </a>
+              <a href={`tel:${selectedContact.phone}`} style={{ textDecoration: "none" }}>
+                <button style={{ padding: "12px", background: "#059669", color: "#fff", border: "none", borderRadius: "10px", fontWeight: "800", cursor: "pointer" }}>
+                  اتصال
+                </button>
+              </a>
+            </div>
+            {canEdit && (
+              <div style={{ marginTop: "12px", display: "flex", gap: "8px" }}>
+                <button onClick={() => { setEditingContactId(selectedContact.id); setSelectedContact(null); setAddingContact(selectedContact.category_id); setNewContact({ name: selectedContact.name, phone: selectedContact.phone, description: selectedContact.description || "" }); }} style={{ flex: 1, padding: "10px", background: "#f59e0b", color: "#fff", border: "none", borderRadius: "8px", fontWeight: "800", cursor: "pointer" }}>تعديل</button>
+                <button onClick={() => { if (confirm('حذف جهة الاتصال؟')) { deleteContact(selectedContact.id); setSelectedContact(null); } }} style={{ flex: 1, padding: "10px", background: "#ef4444", color: "#fff", border: "none", borderRadius: "8px", fontWeight: "800", cursor: "pointer" }}>حذف</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {toast && (
         <div style={{ position: "fixed", bottom: "30px", left: "50%", transform: "translateX(-50%)", background: "#27ae60", color: "#fff", padding: "12px 24px", borderRadius: "30px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", fontSize: "14px", zIndex: 9999, boxShadow: "0 4px 20px rgba(0,0,0,.25)", animation: "fadeInUp .3s ease", whiteSpace: "nowrap" }}>
           ✅ تم نسخ الرقم: {toast}
@@ -819,28 +669,30 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
                         style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "6px", boxSizing: "border-box" }} />
                       <input value={newContact.phone} onChange={e => setNewContact(p => ({ ...p, phone: e.target.value }))} placeholder="رقم الهاتف" type="tel"
                         style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
+                          <textarea value={newContact.description} onChange={e => setNewContact(p => ({ ...p, description: e.target.value }))} placeholder="وصف جهة الاتصال (اختياري)" rows={2}
+                            style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
                       <div style={{ display: "flex", gap: "8px" }}>
-                        <button onClick={() => addContact(cat.id)} style={{ flex: 1, padding: "8px", background: "#059669", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: "pointer", fontWeight: "700" }}>حفظ</button>
-                        <button onClick={() => { setAddingContact(null); setNewContact({ name: "", phone: "" }); }} style={{ flex: 1, padding: "8px", background: "#e8e8e8", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
+                            <button onClick={() => addContact(cat.id)} disabled={savingContact} style={{ flex: 1, padding: "8px", background: savingContact ? "#94d3b6" : "#059669", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: savingContact ? "not-allowed" : "pointer", fontWeight: "700" }}>{savingContact ? 'جاري الحفظ...' : (editingContactId ? 'حفظ التعديل' : 'حفظ')}</button>
+                            <button onClick={() => { setAddingContact(null); setNewContact({ name: "", phone: "", description: "" }); setEditingContactId(null); }} style={{ flex: 1, padding: "8px", background: "#e8e8e8", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
                       </div>
                     </div>
                   )}
                   {catContacts.length === 0
                     ? <div style={{ padding: "16px", textAlign: "center", color: "#aaa", fontSize: "13px" }}>لا توجد جهات اتصال</div>
                     : catContacts.map(c => (
-                      <div key={c.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderTop: "1px solid #f0f0f0", background: "#f8f9fa", margin: "8px 0", borderRadius: "8px", transition: "all 0.3s" }}>
+                      <div key={c.id} onClick={() => setSelectedContact(c)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderTop: "1px solid #f0f0f0", background: "#f8f9fa", margin: "8px 0", borderRadius: "8px", transition: "all 0.3s", cursor: "pointer" }}>
                         <div>
                           <div style={{ fontWeight: "800", fontSize: "14px", color: "#2c3e50" }}>{c.name}</div>
                           <div style={{ fontSize: "13px", color: "#059669", marginTop: "4px", direction: "ltr", textAlign: "right", fontFamily: "monospace", fontWeight: "600" }}>{c.phone}</div>
                         </div>
                         <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                          <button onClick={() => copyNumber(c.phone, c.id)} style={{ background: copied === c.id ? "linear-gradient(135deg, #059669 0%, #047857 100%)" : "rgba(5, 150, 105, 0.1)", border: `2px solid ${copied === c.id ? "#059669" : "#059669"}`, borderRadius: "10px", padding: "8px 10px", cursor: "pointer", transition: "all 0.3s", boxShadow: copied === c.id ? "0 4px 12px rgba(5, 150, 105, 0.3)" : "none" }}>
+                          <button onClick={(e) => { e.stopPropagation(); copyNumber(c.phone, c.id); }} style={{ background: copied === c.id ? "linear-gradient(135deg, #059669 0%, #047857 100%)" : "rgba(5, 150, 105, 0.1)", border: `2px solid ${copied === c.id ? "#059669" : "#059669"}`, borderRadius: "10px", padding: "8px 10px", cursor: "pointer", transition: "all 0.3s", boxShadow: copied === c.id ? "0 4px 12px rgba(5, 150, 105, 0.3)" : "none" }}>
                             <Icon name={copied === c.id ? "check" : "copy"} size={16} color={copied === c.id ? "#fff" : "#667eea"} />
                           </button>
-                          <a href={`tel:${c.phone}`} style={{ background: "linear-gradient(135deg, #059669 0%, #047857 100%)", border: "none", borderRadius: "10px", padding: "8px 10px", display: "flex", alignItems: "center", textDecoration: "none", boxShadow: "0 4px 12px rgba(5, 150, 105, 0.3)", cursor: "pointer", transition: "all 0.3s" }}>
+                          <a onClick={e => e.stopPropagation()} href={`tel:${c.phone}`} style={{ background: "linear-gradient(135deg, #059669 0%, #047857 100%)", border: "none", borderRadius: "10px", padding: "8px 10px", display: "flex", alignItems: "center", textDecoration: "none", boxShadow: "0 4px 12px rgba(5, 150, 105, 0.3)", cursor: "pointer", transition: "all 0.3s" }}>
                             <Icon name="phone" size={16} color="#fff" />
                           </a>
-                          {canEdit && <button onClick={() => deleteContact(c.id)} style={{ background: "rgba(238, 90, 111, 0.1)", border: `2px solid #ee5a6f`, borderRadius: "10px", padding: "8px 10px", cursor: "pointer", transition: "all 0.3s" }}><Icon name="trash" size={16} color="#ee5a6f" /></button>}
+                          {canEdit && <button onClick={(e) => { e.stopPropagation(); deleteContact(c.id); }} style={{ background: "rgba(238, 90, 111, 0.1)", border: `2px solid #ee5a6f`, borderRadius: "10px", padding: "8px 10px", cursor: "pointer", transition: "all 0.3s" }}><Icon name="trash" size={16} color="#ee5a6f" /></button>}
                         </div>
                       </div>
                     ))
@@ -2244,10 +2096,16 @@ function PharmacyDutyPage({ isAdmin, adminRole, editorPerms, onBack }) {
   async function saveData() {
     if (!form.image_url.trim()) return alert("رابط الصورة مطلوب!");
     setSaving(true);
-    await supabase("pharmacy_duty", "PATCH",
-      { image_url: form.image_url, note: form.note, updated_at: new Date().toISOString() },
-      `?id=eq.${data.id}`
-    );
+    if (data) {
+      await supabase("pharmacy_duty", "PATCH",
+        { image_url: form.image_url, note: form.note, updated_at: new Date().toISOString() },
+        `?id=eq.${data.id}`
+      );
+    } else {
+      await supabase("pharmacy_duty", "POST",
+        { image_url: form.image_url, note: form.note, updated_at: new Date().toISOString() }
+      );
+    }
     setSaving(false);
     setShowForm(false);
     loadData();
@@ -2313,12 +2171,7 @@ function PharmacyDutyPage({ isAdmin, adminRole, editorPerms, onBack }) {
           <img
             src={data.image_url}
             alt="مناوبة الصيدليات"
-            style={{
-              width: "100%",
-              minHeight: "100vh",
-              objectFit: "cover",
-              display: "block"
-            }}
+            
             onError={e => {
               e.target.style.display = "none";
             }}
@@ -2326,11 +2179,10 @@ function PharmacyDutyPage({ isAdmin, adminRole, editorPerms, onBack }) {
 
           {/* شريط المعلومات في الأسفل */}
           <div style={{
-            position: "fixed", bottom: 0, left: 0, right: 0,
-            background: "linear-gradient(transparent, rgba(0,0,0,0.85))",
-            padding: "30px 16px 16px",
-            zIndex: 5
-          }}>
+  position: "absolute", bottom: 0, left: 0, right: 0,
+  background: "linear-gradient(transparent, rgba(0,0,0,0.85))",
+  padding: "30px 16px 16px",
+}}>
 
             {/* الملاحظة */}
             {data.note && (
@@ -2911,6 +2763,34 @@ function WeatherPage({ onBack }) {
   const [aiSummary, setAiSummary] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
 
+  function buildLocalWeatherSummary(current) {
+    if (!current) return "لا توجد بيانات طقس متاحة في الوقت الحالي.";
+
+    const temp = Number(current.temp_C) || 0;
+    const humidity = Number(current.humidity) || 0;
+    const wind = Number(current.windspeedKmph) || 0;
+    const desc = current.weatherDesc?.[0]?.value || "أحوال جوية متغيرة";
+
+    let conditionText = "جوّ لطيف ومريح";
+    if (current.weatherCode <= 113) conditionText = "الجو صافّي ومرتب";
+    else if (current.weatherCode <= 176) conditionText = "الجو غيم شي قليل ومريح";
+    else if (current.weatherCode <= 248) conditionText = "الجو ضبابي وغيم";
+    else if (current.weatherCode <= 314) conditionText = "الجو ممطر";
+    else conditionText = "الجو عاصف وممطر";
+
+    let extra = "";
+    if (temp >= 30) extra = "حرارة عالية، خليك مع الماء وبدك تحمي نفسك من الشمس.";
+    else if (temp <= 10) extra = "الجو بارد، لبس طبقات مناسبة وخلّي بالك.";
+    else if (humidity >= 75) extra = "الرطوبة عالية، الجو حادّ والهواء ثقيل.";
+    else if (wind >= 25) extra = "الرياح قوية، لازم تكون حذر في الخارج.";
+
+    if (current.weatherCode <= 314) {
+      return `اليوم ${conditionText} في بنش، الحرارة ${temp}°م، والرطوبة ${humidity}٪، والرياح ${wind} كم/ساعة. ${extra} ${desc}، فخليك بالبيت إن بدك، أو خذ معك مظلة إذا خرجت.`;
+    }
+
+    return `اليوم ${conditionText} في بنش، الحرارة ${temp}°م، والرطوبة ${humidity}٪، والرياح ${wind} كم/ساعة. ${extra} ${desc}.`;
+  }
+
   useEffect(() => {
     fetch("https://wttr.in/Binnish,Syria?format=j1")
       .then(r => r.json())
@@ -2926,6 +2806,15 @@ function WeatherPage({ onBack }) {
     if (!current) return;
     setAiLoading(true);
 
+    const localSummary = buildLocalWeatherSummary(current);
+    setAiSummary(localSummary);
+
+    const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY;
+    if (!apiKey) {
+      setAiLoading(false);
+      return;
+    }
+
     const desc = current.weatherDesc?.[0]?.value || "";
     const today = new Date().toLocaleDateString("ar-SY", {
       weekday: "long", year: "numeric", month: "long", day: "numeric"
@@ -2933,17 +2822,18 @@ function WeatherPage({ onBack }) {
 
     try {
       const response = await fetch("https://api.anthropic.com/v1/messages", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-
-  },
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": apiKey,
+          "anthropic-version": "2023-06-01"
+        },
         body: JSON.stringify({
           model: "claude-sonnet-4-20250514",
           max_tokens: 300,
           messages: [{
             role: "user",
-            content: `أنت مذيع نشرة الأحوال الجوية لمدينة بنش السورية. اكتب ملخصاً يومياً للطقس بأسلوب ودي ومحلي بالعربية الفصحى البسيطة. لا تزيد عن 4 جمل. ابدأ بتحية مناسبة لليوم.
+            content: `أنت مذيع نشرة الأحوال الجوية لمدينة بنش السورية. اكتب ملخصاً يومياً للطقس بأسلوب ودي ومحلي باللهجة السورية البسيطة. استخدم كلمات مثل: 'الجو ممطر، خليك بالبيت' و'الهواء لطيف' بشكل طبيعي، لكن حافظ على العربية واضحة. لا تزيد عن 4 جمل. ابدأ بتحية مناسبة لليوم.
 
 البيانات:
 - التاريخ: ${today}
@@ -2957,14 +2847,18 @@ function WeatherPage({ onBack }) {
         })
       });
 
-      const data = await response.json();
-      const text = data.content?.[0]?.text || "";
-      setAiSummary(text);
-    } catch (e) {
-      setAiSummary("تعذر تحميل الملخص الذكي.");
-    }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-    setAiLoading(false);
+      const data = await response.json();
+      const text = data.content?.[0]?.text?.trim();
+      if (text) {
+        setAiSummary(text.replace(/\s+/g, " ").trim());
+      }
+    } catch (e) {
+      setAiSummary(localSummary);
+    } finally {
+      setAiLoading(false);
+    }
   }
 
   const current = weather?.current_condition?.[0];
@@ -3012,17 +2906,8 @@ function WeatherPage({ onBack }) {
                   <span style={{ fontWeight: "800", fontSize: "15px" }}>ملخص الطقس بالذكاء الاصطناعي</span>
                 </div>
                 <div style={{ fontSize: "14px", lineHeight: "1.9", opacity: .95 }}>
-  {current.weatherCode <= 113 
-    ? "☀️ الجو صافٍ ومشمس، يوم مناسب للخروج!"
-    : current.weatherCode <= 176 
-    ? "⛅ غيوم جزئية، الجو لطيف."
-    : current.weatherCode <= 248 
-    ? "🌫️ ضباب أو غيوم كثيفة، انتبه عند القيادة."
-    : current.weatherCode <= 314 
-    ? `🌧️ أمطار متوقعة، درجة الحرارة ${current.temp_C}° والرطوبة ${current.humidity}%.`
-    : `⛈️ عواصف رعدية، يُنصح بالبقاء في المنزل.`
-  }
-</div>
+                  {aiLoading ? "جاري تجهيز الملخص..." : aiSummary || "لا توجد معلومات متاحة في الوقت الحالي."}
+                </div>
               </div>
             </>
           )
@@ -3122,67 +3007,6 @@ function VisitorStats({ darkMode }) {
           ))}
         </div>
       }
-    </div>
-  );
-}
-
-// ==================== NOTIF BELL ====================
-function NotifBell({ isAdmin, onNavigate }) {
-  const [notifs, setNotifs] = useState([]);
-  const [open,   setOpen]   = useState(false);
-  const [seen,   setSeen]   = useState(() => { try { return JSON.parse(localStorage.getItem("notif_seen") || "[]"); } catch { return []; } });
-
-  useEffect(() => { loadNotifs(); }, []);
-
-  async function loadNotifs() {
-    const data = await supabase("notifications", "GET", null, "?order=created_at.desc&limit=20");
-    setNotifs(data || []);
-  }
-
-  const unseen = notifs.filter(n => !seen.includes(n.id)).length;
-
-  function markAllSeen() {
-    const allIds = notifs.map(n => n.id);
-    setSeen(allIds); localStorage.setItem("notif_seen", JSON.stringify(allIds));
-  }
-
-  const SECTION_LABELS = { contacts: "جهات الاتصال", news: "الأخبار", obituary: "الوفيات", lost: "المفقودات", ads: "الإعلانات", links: "روابط مهمة", transport: "التوصيل", electricity: "الكهرباء" };
-  const SECTION_NAV    = { contacts: "contacts", news: "news", obituary: "obituary", lost: "lost", ads: "ads", links: "links", transport: "transport", electricity: "home" };
-
-  function handleNotifClick(n) {
-    setOpen(false);
-    const target = SECTION_NAV[n.section];
-    if (target && n.section !== "general") onNavigate(target);
-  }
-
-  return (
-    <div style={{ position: "relative" }}>
-      <button onClick={() => { setOpen(!open); if (!open) { markAllSeen(); loadNotifs(); } }} style={{ background: "rgba(255,255,255,.15)", border: "none", borderRadius: "10px", padding: "8px", cursor: "pointer", position: "relative" }}>
-        <Icon name="bell" size={20} color="#fff" />
-        {unseen > 0 && <span style={{ position: "absolute", top: "2px", left: "2px", background: "#e74c3c", color: "#fff", borderRadius: "50%", width: "17px", height: "17px", fontSize: "10px", fontWeight: "800", display: "flex", alignItems: "center", justifyContent: "center" }}>{unseen}</span>}
-      </button>
-      {open && (
-        <>
-          <div onClick={() => setOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 999 }} />
-          <div style={{ position: "absolute", top: "44px", left: "-10px", width: "290px", background: "#fff", borderRadius: "14px", boxShadow: "0 8px 30px rgba(0,0,0,.15)", zIndex: 1000, overflow: "hidden", border: "1px solid #eee" }}>
-            <div style={{ padding: "12px 16px", background: "linear-gradient(135deg,#1a5276,#2980b9)", color: "#fff", fontWeight: "800", fontSize: "14px", fontFamily: "'Cairo', sans-serif" }}>🔔 الإشعارات</div>
-            <div style={{ maxHeight: "350px", overflowY: "auto" }}>
-              {notifs.length === 0 ? <div style={{ padding: "30px", textAlign: "center", color: "#aaa", fontSize: "13px", fontFamily: "'Cairo', sans-serif" }}>لا توجد إشعارات</div> :
-                notifs.map(n => (
-                  <div key={n.id} onClick={() => handleNotifClick(n)} style={{ padding: "12px 16px", borderBottom: "1px solid #f5f5f5", background: seen.includes(n.id) ? "#fff" : "#ebf5fb", fontFamily: "'Cairo', sans-serif", cursor: SECTION_NAV[n.section] ? "pointer" : "default" }}>
-                    <div style={{ fontWeight: "700", fontSize: "13px", color: "#2c3e50", marginBottom: "3px" }}>{n.title}</div>
-                    {n.body && <div style={{ fontSize: "12px", color: "#666", lineHeight: "1.5", marginBottom: "4px" }}>{n.body}</div>}
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <span style={{ fontSize: "11px", color: "#aaa" }}>{relativeTime(n.created_at)}</span>
-                      {n.section && SECTION_LABELS[n.section] && <span style={{ background: "#ebf5fb", color: "#2980b9", borderRadius: "20px", padding: "1px 8px", fontSize: "10px" }}>{SECTION_LABELS[n.section]}</span>}
-                    </div>
-                  </div>
-                ))
-              }
-            </div>
-          </div>
-        </>
-      )}
     </div>
   );
 }
@@ -3559,83 +3383,6 @@ function SettingsPage({ isAdmin, adminRole, darkMode, setDarkMode, editorPerms, 
   );
 }
 
-
-// ==================== DRAWER ====================
-function Drawer({ isOpen, onClose, currentPage, onNavigate, isAdmin, adminRole, adminName, onAdminToggle, darkMode }) {
-  const menuItems = [
-    { id: "home",        label: "الرئيسية",         icon: "home" },
-    { id: "contacts",    label: "جهات الاتصال",      icon: "contacts" },
-    { id: "news",        label: "الأخبار",           icon: "news" },
-    { id: "obituary",    label: "الوفيات",           icon: "obituary" },
-   { id: "lost", label: "المفقودات", icon: "lost", color: "#065f46", gradient: "linear-gradient(135deg, #374151 0%, #374151 50%, #065f46 50%, #065f46 100%)" },
-    { id: "ads",         label: "الإعلانات",         icon: "ads" },
-    { id: "links",       label: "روابط مهمة",        icon: "links" },
-    { id: "settings",    label: "الإعدادات",         icon: "settings" },
-  ];
-  return (
-    <>
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 1000, opacity: isOpen ? 1 : 0, pointerEvents: isOpen ? "all" : "none", transition: "opacity 0.3s" }} />
-      <div style={{ position: "fixed", top: 0, right: isOpen ? 0 : "-280px", width: "280px", height: "100%", background: "#fff", zIndex: 1001, transition: "right 0.3s ease", display: "flex", flexDirection: "column", boxShadow: "-6px 0 30px rgba(0,0,0,0.15)" }}>
-        <div style={{ background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)", padding: "28px 20px 24px", color: "#fff" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-            <div>
-              <div style={{ fontFamily: "'Cairo', sans-serif", fontWeight: "900", fontSize: "20px", letterSpacing: "0.5px", textShadow: "0 2px 4px rgba(0,0,0,0.1)" }}><BanshLogo size={24} /> دليل بنش</div>
-              <div style={{ fontFamily: "'Cairo', sans-serif", fontSize: "12px", opacity: 0.85, marginTop: "6px", fontWeight: "500" }}>المنصة الرقمية لمدينة بنش</div>
-            </div>
-            <button onClick={onClose} style={{ background: "rgba(255,255,255,0.2)", border: "none", borderRadius: "10px", padding: "8px", cursor: "pointer", transition: "all 0.3s", backdropFilter: "blur(4px)" }}>
-              <Icon name="close" size={20} color="#fff" />
-            </button>
-          </div>
-          {isAdmin && adminRole === "super" && (
-            <details style={{ marginTop: "12px" }}>
-              <summary style={{ background: "rgba(255,255,255,0.2)", borderRadius: "10px", padding: "10px 14px", cursor: "pointer", fontFamily: "'Cairo', sans-serif", fontSize: "12px", fontWeight: "700", color: "#fff", listStyle: "none", transition: "all 0.3s", backdropFilter: "blur(4px)" }}>
-                👥 إدارة المستخدمين ▼
-              </summary>
-              <AdminUsersManager darkMode={darkMode} />
-            </details>
-          )}
-          {isAdmin && (
-            <div style={{ marginTop: "12px", background: "rgba(255,255,255,0.2)", borderRadius: "8px", padding: "8px 12px", fontSize: "12px", fontFamily: "'Cairo', sans-serif" }}>
-              🔓 {adminName} — {adminRole === "super" ? "مدير رئيسي" : "محرر"}
-            </div>
-          )}
-        </div>
-        <div style={{ flex: 1, overflowY: "auto", padding: "12px 0" }}>
-          {menuItems.map(item => (
-            <button key={item.id} onClick={() => { onNavigate(item.id); onClose(); }} style={{
-              width: "100%", padding: "16px 20px",
-              background: currentPage === item.id ? "linear-gradient(90deg, #667eea15 0%, #764ba215 100%)" : "transparent",
-              border: "none", borderRight: currentPage === item.id ? "4px solid #667eea" : "4px solid transparent",
-              display: "flex", alignItems: "center", gap: "16px", cursor: "pointer",
-              fontFamily: "'Cairo', sans-serif", fontSize: "15px",
-              fontWeight: currentPage === item.id ? "700" : "600",
-              color: currentPage === item.id ? "#667eea" : "#2c3e50",
-              textAlign: "right", transition: "all 0.3s",
-            }}>
-              <Icon name={item.icon} size={22} color={currentPage === item.id ? "#667eea" : "#888"} />
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div style={{ padding: "16px", borderTop: "1px solid #f0f0f0" }}>
-          <button onClick={() => { onAdminToggle(); onClose(); }} style={{
-            width: "100%", padding: "14px",
-            background: isAdmin ? "linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)" : "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-            border: "none",
-            borderRadius: "14px", color: "#fff",
-            fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "800", cursor: "pointer",
-            display: "flex", alignItems: "center", justifyContent: "center", gap: "10px",
-            boxShadow: isAdmin ? "0 4px 15px rgba(255, 107, 107, 0.3)" : "0 4px 15px rgba(102, 126, 234, 0.3)",
-            transition: "all 0.3s",
-          }}>
-            <Icon name="admin" size={18} color="#fff" />
-            {isAdmin ? "🚪 خروج من الإدارة" : "🔐 دخول الإدارة"}
-          </button>
-        </div>
-      </div>
-    </>
-  );
-}
 
 // ==================== GLOBAL SEARCH ====================
 function GlobalSearch({ onClose, onNavigate }) {
@@ -4556,211 +4303,24 @@ function CurrencyCalculator({ onBack, isAdmin, adminRole }) {
   );
 }
 
-// ==================== GLOBAL STYLES ====================
-const GlobalStyles = () => (
-  <style>{`
-    @keyframes slideIn {
-      from {
-        transform: translateX(400px);
-        opacity: 0;
-      }
-      to {
-        transform: translateX(0);
-        opacity: 1;
-      }
-    }
-    
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    @keyframes bounce {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-10px); }
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.7; }
-    }
-
-    @keyframes shimmer {
-      0% { background-position: -1000px 0; }
-      100% { background-position: 1000px 0; }
-    }
-
-    @keyframes glow {
-      0%, 100% { box-shadow: 0 0 20px rgba(0,0,0,0.1); }
-      50% { box-shadow: 0 0 30px rgba(0,150,200,0.3); }
-    }
-    
-    * {
-      box-sizing: border-box;
-    }
-    
-    html, body {
-      margin: 0;
-      padding: 0;
-      direction: rtl;
-      font-family: 'Cairo', sans-serif;
-      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-      color: #2c3e50;
-      overflow-x: hidden;
-    }
-
-    /* Scrollbar Styling */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: #f1f1f1;
-      border-radius: 10px;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, #3498db, #2980b9);
-      border-radius: 10px;
-      cursor: pointer;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: linear-gradient(180deg, #2980b9, #1f618d);
-    }
-
-    /* Selection Styling */
-    ::selection {
-      background: #3498db;
-      color: white;
-    }
-
-    /* Input & Button Base Styles */
-    input, textarea, button, select {
-      font-family: 'Cairo', sans-serif;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    button {
-      cursor: pointer;
-      border: none;
-      outline: none;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-      padding: 10px 20px;
-      border-radius: 8px;
-      font-weight: 600;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-      position: relative;
-      overflow: hidden;
-    }
-
-    button::before {
-      content: '';
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 0;
-      height: 0;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.3);
-      transform: translate(-50%, -50%);
-      transition: width 0.6s, height 0.6s;
-    }
-
-    button:hover::before {
-      width: 300px;
-      height: 300px;
-    }
-
-    button:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-    }
-
-    button:active {
-      transform: translateY(-1px);
-    }
-
-    /* Input Styles */
-    input[type="text"], 
-    input[type="email"], 
-    input[type="password"],
-    textarea {
-      width: 100%;
-      padding: 12px 16px;
-      border: 2px solid #e0e0e0;
-      border-radius: 8px;
-      font-size: 14px;
-      background: white;
-      color: #2c3e50;
-      transition: all 0.3s ease;
-    }
-
-    input[type="text"]:focus, 
-    input[type="email"]:focus, 
-    input[type="password"]:focus,
-    textarea:focus {
-      border-color: #3498db;
-      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
-      background: #f8fbff;
-    }
-
-    /* Card Styles */
-    .card {
-      background: white;
-      border-radius: 12px;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-      padding: 16px;
-      transition: all 0.3s ease;
-      border: 1px solid #ecf0f1;
-    }
-
-    .card:hover {
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-      transform: translateY(-4px);
-    }
-
-    /* Badge Styles */
-    .badge {
-      display: inline-block;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-      color: white;
-    }
-
-    /* Link Styles */
-    a {
-      color: #3498db;
-      text-decoration: none;
-      transition: color 0.3s ease;
-      border-bottom: 2px solid transparent;
-      padding-bottom: 2px;
-    }
-
-    a:hover {
-      color: #2980b9;
-      border-bottom-color: #2980b9;
-    }
-
-    /* Divider */
-    hr {
-      border: none;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, #bdc3c7, transparent);
-      margin: 20px 0;
-    }
-  `}</style>
-);
-
 // ==================== MAIN APP ====================
 
 function App() {
   const [currentPage, setCurrentPage]       = useState("home");
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+useEffect(() => {
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    setInstallPrompt(e);
+  });
+}, []);
+
+const handleInstall = () => {
+  if (installPrompt) {
+    installPrompt.prompt();
+  }
+};
   const [drawerOpen, setDrawerOpen]         = useState(false);
   const [searchOpen, setSearchOpen]         = useState(false);
   const [errorMessage, setErrorMessage]     = useState("");
@@ -4779,6 +4339,7 @@ const [elecStatus, setElecStatus] = useState(
   const [elecReason, setElecReason]         = useState("");
   const [showReasonModal, setShowReasonModal] = useState(false);
   const [tempReason, setTempReason]         = useState("");
+  const [showElectricityPage, setShowElectricityPage] = useState(false);
   const [alertBanner, setAlertBanner]       = useState("");
   const [editingBanner, setEditingBanner]   = useState(false);
   const [tempBannerUrl, setTempBannerUrl] = useState("");
@@ -4790,6 +4351,7 @@ const [pullStartY, setPullStartY] = useState(null);
 const [pullDistance, setPullDistance] = useState(0);
 const [showLoginModal, setShowLoginModal] = useState(false);
 const [loginForm, setLoginForm] = useState({ username: "", password: "" });
+const { showExitDialog, setShowExitDialog } = useBackButton(currentPage, setCurrentPage);
 
   useEffect(() => { logVisitor(); }, []);
   
@@ -4819,36 +4381,6 @@ if (elec && elec[0]) {
   setRefreshing(false);
   setPullDistance(0);
 }
-
-// التحكم بزر الرجوع في الهاتف
-const prevPageRef = useRef("home");
-
-useEffect(() => {
-  if (currentPage !== "home" && prevPageRef.current !== currentPage) {
-    window.history.pushState({ page: currentPage }, "");
-  }
-  prevPageRef.current = currentPage;
-}, [currentPage]);
-
-const [showExitDialog, setShowExitDialog] = useState(false);
-
-useEffect(() => {
-  window.history.replaceState({ page: "home" }, "");
-
-  const handleBack = (e) => {
-    const targetPage = e.state?.page || "home";
-    if (targetPage === "home" && currentPage === "home") {
-      // المستخدم في الهوم وضغط رجوع → أعد الـ entry وأظهر الحوار
-      window.history.pushState({ page: "home" }, "");
-      setShowExitDialog(true);
-    } else {
-      setCurrentPage(targetPage);
-    }
-  };
-
-  window.addEventListener("popstate", handleBack);
-  return () => window.removeEventListener("popstate", handleBack);
-}, [currentPage]);
 
   // Load all settings at once
   useEffect(() => {
@@ -4931,6 +4463,18 @@ if (adBanner && adBanner[0]) setAdBannerData(adBanner[0]);
       if (ex && ex.length > 0) await supabase("settings", "PATCH", { value: val }, `?key=eq.${key}`);
       else await supabase("settings", "POST", { key, value: val });
     }
+    // سجل الحدث في جدول electricity_events على Supabase (fallback إلى localStorage عند الفشل)
+    try {
+      await supabase("electricity_events", "POST", { status: newStatus, event_at: now, reason });
+    } catch (e) {
+      // إذا فشل الإدراج عن بعد، خزّن محلياً لعرض تجريبي
+      try {
+        const local = JSON.parse(localStorage.getItem("elec_events") || "[]");
+        local.push({ id: Date.now(), status: newStatus, event_at: now, reason });
+        localStorage.setItem("elec_events", JSON.stringify(local));
+      } catch (e2) { console.warn("Failed to save electricity event locally:", e2); }
+      console.warn("Supabase insert failed for electricity_events:", e);
+    }
 setElecStatus(newStatus);
 localStorage.setItem("elec_status", newStatus);
 setElecTime(now);
@@ -4990,6 +4534,7 @@ style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", 
     setPullStartY(null);
   }}
 >
+      <ExtractedGlobalStyles />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
         * { box-sizing: border-box; } body { margin: 0; }
@@ -5080,74 +4625,61 @@ style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", 
 
 
 
-      <div style={{ background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)", padding: "16px", display: "flex", alignItems: "center", justifyContent: "space-between", position: "sticky", top: 0, zIndex: 100, boxShadow: "0 8px 24px rgba(102, 126, 234, 0.3)", backdropFilter: "blur(10px)" }}>
-        <button onClick={() => setDrawerOpen(true)} style={{ background: "rgba(255,255,255,0.2)", border: "none", borderRadius: "12px", padding: "10px", cursor: "pointer", transition: "all 0.3s", hover: { background: "rgba(255,255,255,0.3)", transform: "scale(1.05)" } }}>
-          <Icon name="menu" size={24} color="#fff" />
-        </button>
-        <span style={{ color: "#fff", fontWeight: "900", fontSize: "18px", letterSpacing: "0.5px", textShadow: "0 2px 8px rgba(0,0,0,0.2)", display: "flex", alignItems: "center", gap: "8px" }}><BanshLogo size={20} /> {pageTitle[currentPage] || "دليل بنش"}</span>
-        <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-          {/* 🔍 زر البحث الشامل */}
-          <button onClick={() => setSearchOpen(true)} style={{ background: "rgba(255,255,255,0.2)", border: "none", borderRadius: "12px", padding: "10px", cursor: "pointer", transition: "all 0.3s" }}>
-            <Icon name="search" size={22} color="#fff" />
-          </button>
-          {currentPage !== "home" ? (
-            <button onClick={() => setCurrentPage("home")} style={{ background: "rgba(255,255,255,0.2)", border: "none", borderRadius: "12px", padding: "10px", cursor: "pointer", transition: "all 0.3s" }}>
-              <Icon name="home" size={22} color="#fff" />
-            </button>
-          ) : (
-            <NotifBell isAdmin={isAdmin} onNavigate={setCurrentPage} />
-          )}
-        </div>
-      </div>
+      <AppHeader
+        currentPage={currentPage}
+        pageTitle={pageTitle}
+        onOpenDrawer={() => setDrawerOpen(true)}
+        onOpenSearch={() => setSearchOpen(true)}
+        onGoHome={() => setCurrentPage("home")}
+        isAdmin={isAdmin}
+        onNavigate={setCurrentPage}
+        Icon={Icon}
+        BanshLogo={BanshLogo}
+        NotifBell={props => <LayoutNotifBell {...props} supabase={supabase} relativeTime={relativeTime} Icon={Icon} />}
+      />
 
       
-      {alertBanner && alertBanner.trim() !== "" && (() => {
-  let bannerText = alertBanner;
-  let bannerUrl = "";
-  try {
-    const parsed = JSON.parse(alertBanner);
-    bannerText = parsed.text;
-    bannerUrl = parsed.url || "";
-  } catch {}
-  
-  const inner = (
-    <div style={{ background: "linear-gradient(135deg, #10b981 0%, #059669 100%)", color: "#fff", padding: "14px 16px", textAlign: "center", fontFamily: "'Cairo', sans-serif", fontWeight: "700", fontSize: "14px", display: "flex", alignItems: "center", justifyContent: "center", gap: "12px", boxShadow: "0 4px 12px rgba(16, 185, 129, 0.3)", animation: "pulse 2s infinite", cursor: bannerUrl ? "pointer" : "default", textDecoration: "none" }}>
-      <span>🎯 {bannerText}</span>
-      {bannerUrl && <span style={{ fontSize: "11px", background: "rgba(255,255,255,0.25)", borderRadius: "6px", padding: "2px 8px" }}>اضغط للانتقال ↗</span>}
-      {isAdmin && <button onClick={e => { e.preventDefault(); e.stopPropagation(); saveBanner(""); }} style={{ background: "rgba(255,255,255,0.3)", border: "none", borderRadius: "8px", color: "#fff", padding: "4px 12px", cursor: "pointer", fontSize: "12px", fontFamily: "'Cairo', sans-serif", fontWeight: "600" }}>✕ مسح</button>}
-    </div>
-  );
-
-  return bannerUrl 
-    ? <a href={bannerUrl} target="_blank" rel="noopener noreferrer" style={{ display: "block", textDecoration: "none" }}>{inner}</a>
-    : inner;
-})()}
-      {isAdmin && (!alertBanner || alertBanner.trim() === "") && (
-        <div onClick={() => { setTempBanner(""); setEditingBanner(true); }} style={{ background: "linear-gradient(135deg, #d1fae5 0%, #a7f3d0)", color: "#059669", textAlign: "center", padding: "12px", fontSize: "12px", cursor: "pointer", fontFamily: "'Cairo', sans-serif", fontWeight: "700", borderBottom: "2px solid #6ee7b7", transition: "all 0.3s" }}>
-          ➕ إضافة إشعار خاص (صلاة، طارئ...)
-        </div>
-      )}
+      <AlertBanner
+        value={alertBanner}
+        isAdmin={isAdmin}
+        onEdit={() => { setTempBanner(""); setEditingBanner(true); }}
+        onClear={() => saveBanner("")}
+      />
 
       {/* ── Ticker ── */}
-      <NewsTicker
+      <LayoutNewsTicker
         text={tickerText}
         isAdmin={isAdmin && adminRole === "super"}
         onEdit={() => { setTempTicker(tickerText); setEditingTicker(true); }}
+        Icon={Icon}
       />
 
       {/* ── Pages ── */}
       <div style={{ paddingBottom: "20px" }}>
         {currentPage === "home" && (
           <>
-            <ElectricityAdCard
-              elecStatus={elecStatus}
-              elecTimer={elecTimer}
-              elecReason={elecReason}
-              isAdmin={canElec}
-              onToggle={toggleElectricity}
-              adData={adBannerData}
-            />
-            <HomeGrid onNavigate={setCurrentPage} />
+            {showElectricityPage ? (
+              <ElectricityAnalyticsPage
+                elecStatus={elecStatus}
+                elecTimer={elecTimer}
+                elecReason={elecReason}
+                isAdmin={canElec}
+                onToggle={toggleElectricity}
+                onBack={() => setShowElectricityPage(false)}
+              />
+            ) : (
+              <>
+                <ElectricityAdCard
+                  elecStatus={elecStatus}
+                  elecTimer={elecTimer}
+                  elecReason={elecReason}
+                  isAdmin={canElec}
+                  onToggle={toggleElectricity}
+                  adData={adBannerData}
+                />
+                <HomeGrid onNavigate={setCurrentPage} />
+              </>
+            )}
           </>
         )}
         {currentPage === "contacts"    && <ContactsPage    isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />}
@@ -5166,8 +4698,9 @@ style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", 
       </div>
 
       {/* ── Drawer ── */}
-      <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} currentPage={currentPage} onNavigate={setCurrentPage}
-        isAdmin={isAdmin} adminRole={adminRole} adminName={adminName} onAdminToggle={handleAdminToggle} darkMode={darkMode} />
+      <LayoutDrawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} currentPage={currentPage} onNavigate={setCurrentPage}
+        isAdmin={isAdmin} adminRole={adminRole} adminName={adminName} onAdminToggle={handleAdminToggle} darkMode={darkMode}
+        Icon={Icon} BanshLogo={BanshLogo} AdminUsersManager={AdminUsersManager} />
 
       {/* ── Global Search Overlay ── */}
       {searchOpen && <GlobalSearch onClose={() => setSearchOpen(false)} onNavigate={page => { setCurrentPage(page); setSearchOpen(false); }} />}
@@ -5259,7 +4792,7 @@ style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", 
               color: "#2c3e50",
               marginBottom: "8px",
             }}>
-              هل تريد الخروج؟
+            إضغط مرة أخرى للخروج 
             </div>
             <div style={{
               fontFamily: "'Cairo', sans-serif",
@@ -5344,6 +4877,21 @@ style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", 
         </div>
       )}
 
+{installPrompt && (
+  <button onClick={handleInstall} style={{
+    position: "fixed", bottom: "100px", right: "20px",
+    background: "#667eea", color: "#fff",
+    padding: "12px 20px", borderRadius: "12px",
+    border: "none", fontFamily: "'Cairo', sans-serif",
+    fontWeight: "700", fontSize: "14px",
+    boxShadow: "0 4px 15px rgba(0,0,0,0.3)",
+    zIndex: 999, cursor: "pointer"
+  }}>
+    📲 تثبيت التطبيق
+  </button>
+)}
+
+
     </div>
   );
 }
@@ -5351,9 +4899,9 @@ style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", 
 // ==================== EXPORT WITH ERROR BOUNDARY ====================
 export default function AppWrapper() {
   return (
-    <ErrorBoundary>
-      <GlobalStyles />
+    <CommonErrorBoundary>
+      <ExtractedGlobalStyles />
       <App />
-    </ErrorBoundary>
+    </CommonErrorBoundary>
   );
 }

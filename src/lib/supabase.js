@@ -1,0 +1,43 @@
+import { SUPABASE_URL, SUPABASE_KEY } from "../config/constants";
+import { ErrorLogger, getErrorMessage } from "./errors";
+
+export async function supabase(table, method = "GET", body = null, filter = "", authToken = null) {
+  try {
+    const url = `${SUPABASE_URL}/rest/v1/${table}${filter}`;
+    const headers = {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${authToken || SUPABASE_KEY}`,
+      "Content-Type": "application/json",
+      Prefer: method === "POST" ? "return=representation" : "return=minimal",
+    };
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : null,
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeoutId);
+
+    const respText = await res.text();
+    if (!res.ok) {
+      const errorMsg = `Supabase Error [${res.status}]: ${respText}`;
+      ErrorLogger.log(new Error(errorMsg), `Supabase:${table}`);
+      throw new Error(getErrorMessage(new Error(errorMsg)));
+    }
+
+    return respText ? JSON.parse(respText) : true;
+  } catch (e) {
+    ErrorLogger.log(e, `Supabase:${table}`);
+
+    if (e.name === "AbortError") {
+      throw new Error("انتهت مهلة الطلب. حاول مجدداً");
+    }
+
+    throw new Error(getErrorMessage(e));
+  }
+}
