@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
 import Icon from "@/components/common/Icon";
 import { hashPassword } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 
-export default function AdminUsersManager({ darkMode, supabase }) {
+export default function AdminUsersManager({ darkMode }) {
   const [admins, setAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);

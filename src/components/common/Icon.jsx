@@ -23,6 +23,8 @@ export default function Icon({ name, size = 20, color = "currentColor" }) {
     chevronUp: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2.5"><polyline points="18 15 12 9 6 15"/></svg>,
     search: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
     currency: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M9 14.5s.9 1.5 3 1.5 3-1 3-2.5-1.2-2-3-2.5-3-1-3-2.5S10.1 6 12 6s3 1.5 3 1.5"/><line x1="12" y1="4" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="20"/></svg>,
+    mosque: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8"><path d="M3 20h18"/><path d="M6 20V10h12v10"/><path d="M9 10V7.5a3 3 0 016 0V10"/><path d="M12 4V2"/><path d="M8 14h8"/><path d="M8 17h8"/><path d="M10 20v-6h4v6"/></svg>,
+    city: <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.8"><path d="M4 20V6.5A1.5 1.5 0 015.5 5H9v15"/><path d="M9 20V3h9.5A1.5 1.5 0 0120 4.5V20"/><path d="M9 8h6M9 12h6M9 16h6"/><path d="M13 3v17"/></svg>,
   };
   return icons[name] || null;
 }

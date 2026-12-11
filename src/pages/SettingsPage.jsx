@@ -7,6 +7,7 @@ import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
+import BanshLogo from "@/components/common/BanshLogo";
 
 export default function SettingsPage({ isAdmin, adminRole, darkMode, setDarkMode, editorPerms, setEditorPerms, onNavigate }) {
   const [activeSection, setActiveSection] = useState(null);
@@ -37,14 +38,49 @@ export default function SettingsPage({ isAdmin, adminRole, darkMode, setDarkMode
     <div style={{ padding: "20px", fontFamily: "'Cairo', sans-serif", background: bg, minHeight: "80vh" }}>
 
       {/* Dark Mode */}
-      <div style={{ background: cardBg, borderRadius: "14px", padding: "16px", marginBottom: "10px", border: `1.5px solid ${borderColor}`, display: "flex", alignItems: "center", gap: "14px" }}>
-        <span style={{ fontSize: "24px" }}>{darkMode ? "🌙" : "☀️"}</span>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: "700", fontSize: "14px", color: textColor }}>{darkMode ? "المود الليلي" : "المود النهاري"}</div>
-          <div style={{ fontSize: "12px", color: subColor, marginTop: "2px" }}>اضغط للتبديل</div>
+      <div style={{ background: darkMode ? "linear-gradient(135deg, #181d2f 0%, #1f2437 100%)" : "linear-gradient(135deg, #ffffff 0%, #f6f8fb 100%)", borderRadius: "16px", padding: "16px", marginBottom: "10px", border: `1.5px solid ${borderColor}`, display: "flex", alignItems: "center", gap: "14px", boxShadow: darkMode ? "0 10px 24px rgba(10, 12, 20, 0.25)" : "0 8px 18px rgba(63, 74, 94, 0.08)" }}>
+        <div style={{ width: "42px", height: "42px", borderRadius: "12px", background: darkMode ? "rgba(151, 159, 255, 0.12)" : "rgba(255, 184, 77, 0.12)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "22px" }}>
+          {darkMode ? "🌙" : "☀️"}
         </div>
-        <div onClick={() => setDarkMode(!darkMode)} style={{ width: "50px", height: "27px", borderRadius: "20px", background: darkMode ? "#c0392b" : "#ddd", position: "relative", cursor: "pointer", transition: "background 0.3s" }}>
-          <div style={{ position: "absolute", top: "3px", right: darkMode ? "3px" : "23px", width: "21px", height: "21px", borderRadius: "50%", background: "#fff", transition: "right 0.3s", boxShadow: "0 1px 4px rgba(0,0,0,0.3)" }} />
+        <div style={{ flex: 1 }}>
+          <div style={{ fontWeight: "800", fontSize: "14px", color: textColor }}>{darkMode ? "المود الليلي" : "المود النهاري"}</div>
+          <div style={{ fontSize: "12px", color: subColor, marginTop: "2px" }}>التبديل الآمن والمحسّن</div>
+        </div>
+        <div
+          onClick={() => setDarkMode(!darkMode)}
+          aria-label="تبديل الوضع الليلي"
+          style={{
+            width: "62px",
+            height: "32px",
+            borderRadius: "999px",
+            background: darkMode ? "linear-gradient(135deg, #8b5cf6 0%, #4f46e5 100%)" : "linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%)",
+            position: "relative",
+            cursor: "pointer",
+            transition: "all 0.3s ease",
+            boxShadow: darkMode ? "inset 0 0 0 1px rgba(255,255,255,0.2), 0 8px 16px rgba(95, 76, 255, 0.25)" : "inset 0 0 0 1px rgba(0,0,0,0.05), 0 8px 16px rgba(15, 23, 42, 0.08)",
+            padding: "3px"
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              top: "3px",
+              right: darkMode ? "3px" : "31px",
+              width: "26px",
+              height: "26px",
+              borderRadius: "50%",
+              background: "linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)",
+              transition: "right 0.3s ease, transform 0.3s ease",
+              boxShadow: "0 3px 8px rgba(15, 23, 42, 0.18)",
+              transform: darkMode ? "scale(1.02)" : "scale(1)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "12px"
+            }}
+          >
+            {darkMode ? "🌙" : "☀️"}
+          </div>
         </div>
       </div>
 

@@ -2,10 +2,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import AdminDashboard from "./AdminDashboard";
 import { SITE_URL, MOCK_CATEGORIES, MOCK_CONTACTS, MOCK_TICKER, DEFAULT_PERMS } from "@/config/constants";
-import { supabase } from "@/lib/supabase";
+import { invokeEdgeFunction, supabase } from "@/lib/supabase";
 import { getCache, setCache, clearCache } from "@/lib/cache";
 import { ErrorLogger, getErrorMessage } from "@/lib/errors";
-import { hashPassword, canDo } from "@/lib/auth";
+import { canDo } from "@/lib/auth";
 import { sendNotification, cleanOldNotifications, logVisitor } from "@/lib/notifications";
 import { savePendingRequest, retryPendingRequests } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
@@ -281,6 +281,23 @@ function SOSButton({ isAdmin, adminRole }) {
   const [editingId, setEditingId] = useState(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [form, setForm] = useState({ label: "", number: "", color: "#e74c3c", bg: "#fdedec" });
+  const [buttonOpacity, setButtonOpacity] = useState(1);
+  const initialFadeTimer = useRef(null);
+  const hoverTimer = useRef(null);
+
+  const showButtonForSeconds = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    setButtonOpacity(1);
+    hoverTimer.current = setTimeout(() => setButtonOpacity(0.2), 3000);
+  };
+
+  useEffect(() => {
+    initialFadeTimer.current = setTimeout(() => setButtonOpacity(0.2), 3000);
+    return () => {
+      if (initialFadeTimer.current) clearTimeout(initialFadeTimer.current);
+      if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    };
+  }, []);
 
   const isSuper = adminRole === "super";
 
@@ -331,27 +348,43 @@ function SOSButton({ isAdmin, adminRole }) {
       {/* زر SOS */}
       <button
         onClick={() => { setShowModal(true); loadContacts(); }}
+        onMouseEnter={() => showButtonForSeconds()}
+        onMouseLeave={() => showButtonForSeconds()}
         style={{
-          position: "fixed", bottom: "28px", left: "24px",
-          width: "72px", height: "72px", borderRadius: "50%",
-          background: "linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)", 
-          border: "4px solid #fff",
-          boxShadow: "0 8px 30px rgba(255, 107, 107, 0.6), inset 0 1px 0 rgba(255,255,255,0.3)",
-          color: "#fff", fontWeight: "900", fontSize: "15px",
-          fontFamily: "'Cairo', sans-serif", cursor: "pointer",
-          zIndex: 500, display: "flex", alignItems: "center",
-          justifyContent: "center", letterSpacing: "1.5px",
-          transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-          animation: "pulse 2s infinite"
+          position: "fixed",
+          bottom: "28px",
+          left: "24px",
+          width: "74px",
+          height: "74px",
+          borderRadius: "50%",
+          background: "linear-gradient(135deg, rgba(255, 91, 94, 0.96) 0%, rgba(210, 28, 41, 0.9) 100%)",
+          border: "3px solid rgba(255,255,255,0.9)",
+          boxShadow: "0 18px 38px rgba(220, 38, 38, 0.42), 0 0 0 10px rgba(255, 91, 94, 0.12)",
+          color: "#fff",
+          fontWeight: "900",
+          fontSize: "26px",
+          fontFamily: "'Cairo', sans-serif",
+          cursor: "pointer",
+          zIndex: 500,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          letterSpacing: "1.5px",
+          transition: "all 0.8s ease, opacity 0.5s ease",
+          opacity: buttonOpacity,
+          transform: buttonOpacity < 1 ? "scale(0.96)" : "scale(1)",
+          backdropFilter: "blur(4px)",
+          WebkitTapHighlightColor: "transparent"
         }}
-        onMouseEnter={e => {
-          e.currentTarget.style.transform = "scale(1.1)";
-          e.currentTarget.style.boxShadow = "0 12px 35px rgba(255, 107, 107, 0.8), inset 0 1px 0 rgba(255,255,255,0.3)";
+        onMouseEnterCapture={e => {
+          e.currentTarget.style.transform = "scale(1.08)";
+          e.currentTarget.style.boxShadow = "0 20px 46px rgba(220, 38, 38, 0.52), 0 0 0 12px rgba(255, 91, 94, 0.14)";
         }}
-        onMouseLeave={e => {
-          e.currentTarget.style.transform = "scale(1)";
-          e.currentTarget.style.boxShadow = "0 8px 30px rgba(255, 107, 107, 0.6), inset 0 1px 0 rgba(255,255,255,0.3)";
-        }}>
+        onMouseLeaveCapture={e => {
+          e.currentTarget.style.transform = buttonOpacity < 1 ? "scale(0.96)" : "scale(1)";
+          e.currentTarget.style.boxShadow = "0 18px 38px rgba(220, 38, 38, 0.42), 0 0 0 10px rgba(255, 91, 94, 0.12)";
+        }}
+      >
         🆘
       </button>
 
@@ -501,7 +534,23 @@ const handleInstall = () => {
   const [isAdmin, setIsAdmin]               = useState(false);
   const [adminRole, setAdminRole]           = useState(null);
   const [adminName, setAdminName]           = useState("");
-  const [darkMode, setDarkMode]             = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem("dark_mode");
+      return saved === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("dark_mode", String(darkMode));
+    } catch (error) {
+      console.warn("Could not persist dark mode:", error);
+    }
+  }, [darkMode]);
+
   const [tickerText, setTickerText]         = useState(MOCK_TICKER);
   const [editingTicker, setEditingTicker]   = useState(false);
   const [tempTicker, setTempTicker]         = useState("");
@@ -526,6 +575,24 @@ const [pullDistance, setPullDistance] = useState(0);
 const [showLoginModal, setShowLoginModal] = useState(false);
 const [loginForm, setLoginForm] = useState({ username: "", password: "" });
 const { showExitDialog, setShowExitDialog } = useBackButton(currentPage, setCurrentPage);
+
+  useEffect(() => {
+    let active = true;
+    invokeEdgeFunction("admin-session", null, "GET")
+      .then((data) => {
+        if (!active || !data?.session) return;
+        setIsAdmin(true);
+        setAdminRole(data.session.role || null);
+        setAdminName(data.session.username || "");
+      })
+      .catch(() => {
+        if (!active) return;
+        setIsAdmin(false);
+        setAdminRole(null);
+        setAdminName("");
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => { logVisitor(); }, []);
   
@@ -661,7 +728,10 @@ setElecReason(reason);
   };
 
   const handleAdminToggle = async () => {
-    if (isAdmin) { setIsAdmin(false); setAdminRole(null); setAdminName(""); return; }
+    if (isAdmin) {
+      try { await invokeEdgeFunction("admin-logout"); } catch (error) { console.warn("Logout failed:", error); }
+      setIsAdmin(false); setAdminRole(null); setAdminName(""); return;
+    }
     setShowLoginModal(true);
   };
 
@@ -670,16 +740,32 @@ setElecReason(reason);
       alert("اسم المستخدم وكلمة المرور مطلوبان!");
       return;
     }
-    const hp = await hashPassword(loginForm.password);
-    const data = await supabase("admins", "GET", null, `?username=eq.${encodeURIComponent(loginForm.username)}&password=eq.${encodeURIComponent(hp)}`);
-    if (data && data.length > 0) { 
-      setIsAdmin(true); 
-      setAdminRole(data[0].role); 
-      setAdminName(data[0].username);
-      setShowLoginModal(false);
-      setLoginForm({ username: "", password: "" });
+    try {
+      const data = await invokeEdgeFunction("admin-login", {
+        username: loginForm.username,
+        password: loginForm.password,
+      });
+      if (data?.user) {
+        const sessionData = await invokeEdgeFunction("admin-session", null, "GET");
+        const session = sessionData?.session;
+        if (!session) throw new Error("Session was not created");
+        setIsAdmin(true);
+        setAdminRole(session.role || null);
+        setAdminName(session.username || "");
+        setShowLoginModal(false);
+        setLoginForm({ username: "", password: "" });
+        return;
+      }
+    } catch (error) {
+      console.warn("Login failed:", error);
+      if (error?.status === 401 || error?.code === "UNAUTHORIZED") {
+        alert("اسم المستخدم أو كلمة المرور خاطئة!");
+      } else {
+        alert("تعذر إكمال تسجيل الدخول بسبب مشكلة في الاتصال أو الخادم. حاول مجدداً.");
+      }
+      return;
     }
-    else alert("اسم المستخدم أو كلمة المرور خاطئة!");
+    alert("اسم المستخدم أو كلمة المرور خاطئة!");
   };
 
   const pageTitle = {

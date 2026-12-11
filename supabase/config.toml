@@ -1,0 +1,45 @@
+[functions]
+  [functions.admin-login]
+  verify_jwt = false
+
+  [functions.admin-logout]
+  verify_jwt = false
+
+  [functions.admin-session]
+  verify_jwt = false
+
+  [functions.ads-submit]
+  verify_jwt = false
+
+  [functions.ads-review]
+  verify_jwt = false
+
+  [functions.lost-found-submit]
+  verify_jwt = false
+
+  [functions.lost-found-review]
+  verify_jwt = false
+
+  [functions.poll-vote]
+  verify_jwt = false
+
+  [functions.mosque-comment-submit]
+  verify_jwt = false
+
+  [functions.contact-message-submit]
+  verify_jwt = false
+
+  [functions.driver-like-toggle]
+  verify_jwt = false
+
+  [functions.settings-write]
+  verify_jwt = false
+
+  [functions.electricity-toggle]
+  verify_jwt = false
+
+  [functions.notifications-send]
+  verify_jwt = false
+
+  [functions.admin-users]
+  verify_jwt = false

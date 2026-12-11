@@ -7,6 +7,7 @@ import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
+import { sendNotification } from "@/lib/notifications";
 
 export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
   const [news,         setNews]         = useState([]);

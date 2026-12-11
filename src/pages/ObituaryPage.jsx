@@ -7,6 +7,7 @@ import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
+import { sendNotification } from "@/lib/notifications";
 // ==================== OBITUARY PAGE ====================
 export default function ObituaryPage({ isAdmin, adminRole, editorPerms }) {
   const [records,     setRecords]     = useState([]);

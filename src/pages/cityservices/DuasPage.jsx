@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabase";
 import Icon from "@/components/common/Icon";
 
 export default function DuasPage({ isAdmin, adminRole, onBack }) {

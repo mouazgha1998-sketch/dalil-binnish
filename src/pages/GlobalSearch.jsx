@@ -42,13 +42,13 @@ const [contacts, news, obituaries, ads, lost, drivers, links] = await Promise.al
     : 0;
 
   const sections = [
-    { key: "contacts",   label: "╪¼┘ç╪º╪¬ ╪º┘ä╪º╪¬╪╡╪º┘ä", nav: "contacts",  color: "#2980b9", emoji: "≡ƒô₧" },
-    { key: "news",       label: "╪º┘ä╪ú╪«╪¿╪º╪▒",       nav: "news",      color: "#8e44ad", emoji: "≡ƒô░" },
-    { key: "obituaries", label: "╪º┘ä┘ê┘ü┘è╪º╪¬",       nav: "obituary",  color: "#2c3e50", emoji: "≡ƒòè∩╕Å" },
-    { key: "ads",        label: "╪º┘ä╪Ñ╪╣┘ä╪º┘å╪º╪¬",     nav: "ads",       color: "#27ae60", emoji: "≡ƒôó" },
-    { key: "lost",       label: "╪º┘ä┘à┘ü┘é┘ê╪»╪º╪¬",     nav: "lost",      color: "#d35400", emoji: "≡ƒöì" },
-    { key: "drivers",    label: "╪º┘ä╪¬┘ê╪╡┘è┘ä",       nav: "transport", color: "#1a5276", emoji: "≡ƒÜù" },
-    { key: "links",      label: "╪▒┘ê╪º╪¿╪╖ ┘à┘ç┘à╪⌐",   nav: "links",     color: "#c0392b", emoji: "≡ƒöù" },
+    { key: "contacts",   label: "جهات الاتصال", nav: "contacts",  color: "#2980b9", emoji: "📞" },
+    { key: "news",       label: "الأخبار", nav: "news",      color: "#8e44ad", emoji: "📰" },
+    { key: "obituaries", label: "الوفيات", nav: "obituary",  color: "#2c3e50", emoji: "🕯️" },
+    { key: "ads",        label: "الإعلانات", nav: "ads",       color: "#27ae60", emoji: "📢" },
+    { key: "lost",       label: "المفقودات", nav: "lost",      color: "#d35400", emoji: "🔍" },
+    { key: "drivers",    label: "السائقين", nav: "transport", color: "#1a5276", emoji: "🚕" },
+    { key: "links",      label: "روابط مهمة", nav: "links",     color: "#c0392b", emoji: "🔗" },
   ];
 
   return (
@@ -57,7 +57,7 @@ const [contacts, news, obituaries, ads, lost, drivers, links] = await Promise.al
       <div style={{ background: "linear-gradient(135deg, #1a5276, #2980b9)", padding: "12px 16px", display: "flex", gap: "10px", alignItems: "center" }}>
         <div style={{ flex: 1, position: "relative" }}>
           <input ref={inputRef} value={query} onChange={e => setQuery(e.target.value)}
-            placeholder="╪º╪¿╪¡╪½ ┘ü┘è ┘â┘ä ╪º┘ä╪ú┘é╪│╪º┘à..."
+            placeholder="ابحث عن أي شيء..."
             style={{ width: "100%", padding: "11px 16px 11px 40px", borderRadius: "12px", border: "none", fontFamily: "'Cairo', sans-serif", fontSize: "14px", outline: "none", boxSizing: "border-box" }} />
           <div style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)" }}>
             <Icon name="search" size={16} color="#888" />
@@ -72,22 +72,22 @@ const [contacts, news, obituaries, ads, lost, drivers, links] = await Promise.al
       <div style={{ flex: 1, overflowY: "auto", background: "#f5f6fa", padding: "12px" }}>
         {!query.trim() && (
           <div style={{ textAlign: "center", padding: "60px 20px", color: "#c8d97a", fontFamily: "'Cairo', sans-serif" }}>
-            <div style={{ fontSize: "48px", marginBottom: "12px" }}>≡ƒöì</div>
-            <div style={{ fontWeight: "#c8d97a", fontSize: "15px" }}>╪º╪¿╪¡╪½ ┘ü┘è ╪¼┘à┘è╪╣ ╪º┘ä╪ú┘é╪│╪º┘à</div>
+            <div style={{ fontSize: "48px", marginBottom: "12px" }}>🔎</div>
+            <div style={{ fontWeight: "700", fontSize: "15px" }}>ابحث عن أي شيء تريد</div>
             <div style={{ fontSize: "13px", marginTop: "6px", color: "#e8a0a0", fontStyle: "italic" }}>
-  ┘â┘ä┘æ ┘à╪º ╪¬╪¡╪¬╪º╪¼┘ç ┘ü┘è ╪¿┘å╪┤╪î ┘ü┘è ┘â┘ä┘à╪⌐ ┘ê╪º╪¡╪»╪⌐
-</div>
+              ابدأ بكتابة كلمة مفتاحية للبحث داخل جميع الأقسام
+            </div>
           </div>
         )}
         {loading && (
           <div style={{ textAlign: "center", padding: "40px", color: "#888", fontFamily: "'Cairo', sans-serif" }}>
-            ╪¼╪º╪▒┘è ╪º┘ä╪¿╪¡╪½...
+            جاري البحث...
           </div>
         )}
         {results && !loading && totalResults === 0 && (
           <div style={{ textAlign: "center", padding: "60px 20px", color: "#aaa", fontFamily: "'Cairo', sans-serif" }}>
-            <div style={{ fontSize: "40px", marginBottom: "12px" }}>≡ƒÿö</div>
-            <div style={{ fontWeight: "700" }}>┘ä╪º ╪¬┘ê╪¼╪» ┘å╪¬╪º╪ª╪¼ ┘ä┘Ç "{query}"</div>
+            <div style={{ fontSize: "40px", marginBottom: "12px" }}>🔍</div>
+            <div style={{ fontWeight: "700" }}>لا توجد نتائج مطابقة لـ "{query}"</div>
           </div>
         )}
         {results && !loading && sections.map(sec => {
@@ -101,7 +101,7 @@ const [contacts, news, obituaries, ads, lost, drivers, links] = await Promise.al
                 </div>
                 <button onClick={() => { onNavigate(sec.nav); onClose(); }}
                   style={{ background: "none", border: "none", color: sec.color, fontFamily: "'Cairo', sans-serif", fontSize: "12px", cursor: "pointer", fontWeight: "700" }}>
-                  ╪╣╪▒╪╢ ╪º┘ä┘â┘ä ΓåÉ
+                  الانتقال إلى القسم
                 </button>
               </div>
               {items.map(item => (

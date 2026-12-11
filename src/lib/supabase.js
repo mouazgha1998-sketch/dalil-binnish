@@ -1,6 +1,36 @@
 import { SUPABASE_URL, SUPABASE_KEY } from "../config/constants";
 import { ErrorLogger, getErrorMessage } from "./errors";
 
+const FUNCTIONS_BASE = import.meta.env.DEV ? "" : SUPABASE_URL;
+
+export async function invokeEdgeFunction(functionName, body = null, method = "POST") {
+  const response = await fetch(`${FUNCTIONS_BASE}/functions/v1/${functionName}`, {    method,
+    credentials: "include",
+    headers: {
+      apikey: SUPABASE_KEY,
+      "Content-Type": "application/json",
+    },
+    body: body ? JSON.stringify(body) : null
+  });
+
+  const responseText = await response.text();
+  let data = {};
+  try {
+    data = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    data = {};
+  }
+
+  if (!response.ok) {
+    const error = new Error(data.message || data.error || `Edge Function Error [${response.status}]`);
+    error.status = response.status;
+    error.code = data.error;
+    throw error;
+  }
+
+  return data;
+}
+
 export async function supabase(table, method = "GET", body = null, filter = "", authToken = null) {
   try {
     const url = `${SUPABASE_URL}/rest/v1/${table}${filter}`;

@@ -1,3 +1,5 @@
+import { supabase } from "./supabase";
+
 export function savePendingRequest(req) {
   try {
     const key = "pending_requests";
