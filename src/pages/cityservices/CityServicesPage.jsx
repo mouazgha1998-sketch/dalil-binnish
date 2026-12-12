@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import PrayerTimesPage from "./PrayerTimesPage";
 import DuasPage from "./DuasPage";
 import WaterSchedulePage from "./WaterSchedulePage";
@@ -64,7 +64,7 @@ export default function CityServicesPage({ isAdmin, adminRole, editorPerms }) {
     return <ObituaryPage isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} onBack={() => setCurrentService(null)} />;
   }
   if (currentService === "pharmacy") {
-    return <PharmacyDutyPage isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} onBack={() => setCurrentService(null)} />;
+    return <PharmacyDutyPage onBack={() => setCurrentService(null)} />;
   }
 
   return (

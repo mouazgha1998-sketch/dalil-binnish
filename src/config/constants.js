@@ -41,7 +41,6 @@ export const DEFAULT_PERMS = {
   poll: true,
   ticker: false,
   realestate: true,
-  pharmacy: true,
 };
 
 export const SECTIONS = Object.keys(DEFAULT_PERMS);

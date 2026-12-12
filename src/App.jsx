@@ -20,7 +20,6 @@ import LayoutDrawer from "@/components/layout/Drawer";
 import LayoutNewsTicker from "@/components/layout/NewsTicker";
 import LayoutNotifBell from "@/components/layout/NotifBell";
 import AlertBanner from "@/components/layout/AlertBanner";
-import ElectricityAnalyticsPage from "@/pages/ElectricityAnalyticsPage";
 import ContactsPage from "@/pages/ContactsPage";
 import NewsPage from "@/pages/NewsPage";
 import ObituaryPage from "@/pages/ObituaryPage";
@@ -84,7 +83,7 @@ function ElectricityStatus({ status, isAdmin, onToggle, timer, reason }) {
 }
 
 // ==================== COMPONENT: ELECTRICITY AD CARD ====================
-function ElectricityAdCard({ elecStatus, elecTimer, elecReason, isAdmin, onToggle, onOpenAnalytics, adData }) {
+function ElectricityAdCard({ elecStatus, elecTimer, elecReason, isAdmin, onToggle, adData }) {
   const [isFlipped, setIsFlipped] = useState(false);
   const flipRef = useRef(null);
   const intervalRef = useRef(null);
@@ -107,7 +106,7 @@ function ElectricityAdCard({ elecStatus, elecTimer, elecReason, isAdmin, onToggl
   }, [adData?.is_active, adData?.title]);
 
   return (
-    <div className="flip-card" onClick={onOpenAnalytics} style={{ cursor: "pointer", pointerEvents: "auto" }}>
+    <div className="flip-card" style={{ pointerEvents: "auto" }}>
       <div className={`flip-card-inner ${isFlipped ? "flipped" : ""}`}>
 
         {/* ── الوجه الأمامي: الكهرباء ── */}
@@ -562,7 +561,6 @@ const [elecStatus, setElecStatus] = useState(
   const [elecReason, setElecReason]         = useState("");
   const [showReasonModal, setShowReasonModal] = useState(false);
   const [tempReason, setTempReason]         = useState("");
-  const [showElectricityPage, setShowElectricityPage] = useState(false);
   const [alertBanner, setAlertBanner]       = useState("");
   const [editingBanner, setEditingBanner]   = useState(false);
   const [tempBannerUrl, setTempBannerUrl] = useState("");
@@ -918,29 +916,15 @@ style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", 
       <div style={{ paddingBottom: "20px" }}>
         {currentPage === "home" && (
           <>
-            {showElectricityPage ? (
-              <ElectricityAnalyticsPage
-                elecStatus={elecStatus}
-                elecTimer={elecTimer}
-                elecReason={elecReason}
-                isAdmin={canElec}
-                onToggle={toggleElectricity}
-                onBack={() => setShowElectricityPage(false)}
-              />
-            ) : (
-              <>
-                <ElectricityAdCard
-                  elecStatus={elecStatus}
-                  elecTimer={elecTimer}
-                  elecReason={elecReason}
-                  isAdmin={canElec}
-                  onToggle={toggleElectricity}
-                  onOpenAnalytics={() => setShowElectricityPage(true)}
-                  adData={adBannerData}
-                />
-                <HomeGrid onNavigate={setCurrentPage} />
-              </>
-            )}
+            <ElectricityAdCard
+              elecStatus={elecStatus}
+              elecTimer={elecTimer}
+              elecReason={elecReason}
+              isAdmin={canElec}
+              onToggle={toggleElectricity}
+              adData={adBannerData}
+            />
+            <HomeGrid onNavigate={setCurrentPage} />
           </>
         )}
         {currentPage === "contacts"    && <ContactsPage    isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />}

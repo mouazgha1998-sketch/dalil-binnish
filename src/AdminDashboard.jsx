@@ -102,7 +102,6 @@ function EditorPermissionsManager({ editorPerms, setEditorPerms, darkMode, supab
     { key: "poll", label: "إنشاء استطلاع", icon: "📊" },
     { key: "ticker", label: "تعديل الشريط الإخباري", icon: "📡" },
     { key: "realestate", label: "إدارة العقارات", icon: "🏠" },
-    { key: "pharmacy", label: "مناوبة الصيدليات", icon: "💊" },
   ];
 
   async function togglePerm(key) {
