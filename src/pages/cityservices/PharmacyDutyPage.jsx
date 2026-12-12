@@ -46,10 +46,15 @@ export default function PharmacyDutyPage({ onBack }) {
           <div style={{ fontSize: "13px", opacity: 0.7 }}>تواصل مع الإدارة للاستفسار</div>
         </div>
       ) : (
-        <div style={{ position: "relative" }}>
-          <img src={data.image_url} alt="مناوبة الصيدليات" onError={(e) => {
-            e.target.style.display = "none";
-          }} />
+        <div style={{ position: "relative", minHeight: "100svh", display: "flex", alignItems: "center", justifyContent: "center", padding: "56px 8px 100px" }}>
+          <img
+            src={data.image_url}
+            alt="مناوبة الصيدليات"
+            style={{ display: "block", width: "auto", height: "auto", maxWidth: "100%", maxHeight: "calc(100svh - 160px)", objectFit: "contain" }}
+            onError={(e) => {
+              e.target.style.display = "none";
+            }}
+          />
 
           <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "linear-gradient(transparent, rgba(0,0,0,0.85))", padding: "30px 16px 16px" }}>
             {data.note && (
