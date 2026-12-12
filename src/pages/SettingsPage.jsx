@@ -46,8 +46,10 @@ export default function SettingsPage({ isAdmin, adminRole, darkMode, setDarkMode
           <div style={{ fontWeight: "800", fontSize: "14px", color: textColor }}>{darkMode ? "المود الليلي" : "المود النهاري"}</div>
           <div style={{ fontSize: "12px", color: subColor, marginTop: "2px" }}>التبديل الآمن والمحسّن</div>
         </div>
-        <div
+        <button
+          type="button"
           onClick={() => setDarkMode(!darkMode)}
+          aria-pressed={darkMode}
           aria-label="تبديل الوضع الليلي"
           style={{
             width: "62px",
@@ -58,7 +60,8 @@ export default function SettingsPage({ isAdmin, adminRole, darkMode, setDarkMode
             cursor: "pointer",
             transition: "all 0.3s ease",
             boxShadow: darkMode ? "inset 0 0 0 1px rgba(255,255,255,0.2), 0 8px 16px rgba(95, 76, 255, 0.25)" : "inset 0 0 0 1px rgba(0,0,0,0.05), 0 8px 16px rgba(15, 23, 42, 0.08)",
-            padding: "3px"
+            padding: "3px",
+            border: "none",
           }}
         >
           <div
@@ -81,7 +84,7 @@ export default function SettingsPage({ isAdmin, adminRole, darkMode, setDarkMode
           >
             {darkMode ? "🌙" : "☀️"}
           </div>
-        </div>
+        </button>
       </div>
 
       {/* About */}

@@ -548,6 +548,7 @@ const handleInstall = () => {
     } catch (error) {
       console.warn("Could not persist dark mode:", error);
     }
+    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
   }, [darkMode]);
 
   const [tickerText, setTickerText]         = useState(MOCK_TICKER);
@@ -778,6 +779,7 @@ setElecReason(reason);
 
   return (
   <div
+data-theme={darkMode ? "dark" : "light"}
 style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", background: darkMode ? "#1a1a2e" : "#f5f6fa", direction: "rtl", fontFamily: "'Cairo', sans-serif", overflowX: "hidden" }}  onTouchStart={e => {
     if (window.scrollY === 0) setPullStartY(e.touches[0].clientY);
   }}
@@ -935,7 +937,7 @@ style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", 
         {currentPage === "links"       && <LinksPage        isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />}
         {currentPage === "transport"   && <TransportPage    isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />}
         {currentPage === "mosques"     && <MosquesPage      isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />}
-        {currentPage === "cityservices"&& <CityServicesPage isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />} 
+        {currentPage === "cityservices"&& <CityServicesPage isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} darkMode={darkMode} />}
         {currentPage === "currency" && <CurrencyCalculator onBack={() => setCurrentPage("home")} isAdmin={isAdmin} adminRole={adminRole} />}
           {currentPage === "realestate" && <RealEstatePage isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />}
         {currentPage === "admin_dashboard" && <AdminDashboard onBack={() => setCurrentPage("settings")} isAdmin={isAdmin} adminRole={adminRole} supabase={supabase} />}

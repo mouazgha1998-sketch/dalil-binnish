@@ -26,7 +26,7 @@ export default function Drawer({
   return (
     <>
       <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 1000, opacity: isOpen ? 1 : 0, pointerEvents: isOpen ? "all" : "none", transition: "opacity 0.3s" }} />
-      <div style={{ position: "fixed", top: 0, right: isOpen ? 0 : "-280px", width: "280px", height: "100%", background: "#fff", zIndex: 1001, transition: "right 0.3s ease", display: "flex", flexDirection: "column", boxShadow: "-6px 0 30px rgba(0,0,0,0.15)" }}>
+      <div style={{ position: "fixed", top: 0, right: isOpen ? 0 : "-280px", width: "280px", height: "100%", background: darkMode ? "#16213e" : "#fff", zIndex: 1001, transition: "right 0.3s ease", display: "flex", flexDirection: "column", boxShadow: "-6px 0 30px rgba(0,0,0,0.15)" }}>
         <div style={{ background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)", padding: "28px 20px 24px", color: "#fff" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
@@ -60,7 +60,7 @@ export default function Drawer({
               display: "flex", alignItems: "center", gap: "16px", cursor: "pointer",
               fontFamily: "'Cairo', sans-serif", fontSize: "15px",
               fontWeight: currentPage === item.id ? "700" : "600",
-              color: currentPage === item.id ? "#667eea" : "#2c3e50",
+              color: currentPage === item.id ? "#667eea" : darkMode ? "#e2e8f0" : "#2c3e50",
               textAlign: "right", transition: "all 0.3s",
             }}>
               <Icon name={item.icon} size={22} color={currentPage === item.id ? "#667eea" : "#888"} />
@@ -68,7 +68,7 @@ export default function Drawer({
             </button>
           ))}
         </div>
-        <div style={{ padding: "16px", borderTop: "1px solid #f0f0f0" }}>
+        <div style={{ padding: "16px", borderTop: `1px solid ${darkMode ? "#2a3a59" : "#f0f0f0"}` }}>
           <button onClick={() => { onAdminToggle(); onClose(); }} style={{
             width: "100%", padding: "14px",
             background: isAdmin ? "linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)" : "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",

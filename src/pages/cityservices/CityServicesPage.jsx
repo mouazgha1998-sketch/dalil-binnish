@@ -9,7 +9,7 @@ import GalleryPage from "./GalleryPage";
 import PharmacyDutyPage from "./PharmacyDutyPage";
 import ObituaryPage from "@/pages/ObituaryPage";
 
-export default function CityServicesPage({ isAdmin, adminRole, editorPerms }) {
+export default function CityServicesPage({ isAdmin, adminRole, editorPerms, darkMode }) {
   const [currentService, setCurrentService] = useState(null);
 
   useEffect(() => {
@@ -75,8 +75,8 @@ export default function CityServicesPage({ isAdmin, adminRole, editorPerms }) {
             key={s.id}
             onClick={() => setCurrentService(s.id)}
             style={{
-              background: s.bg,
-              border: `2px solid ${s.color}22`,
+              background: darkMode ? "#1e293b" : s.bg,
+              border: `2px solid ${s.color}${darkMode ? "88" : "22"}`,
               borderRadius: "16px",
               padding: "24px 8px",
               cursor: "pointer",
@@ -92,7 +92,7 @@ export default function CityServicesPage({ isAdmin, adminRole, editorPerms }) {
             onTouchEnd={(e) => (e.currentTarget.style.transform = "scale(1)")}
           >
             <span style={{ fontSize: "36px" }}>{s.icon}</span>
-            <span style={{ fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700", color: "#2c3e50", textAlign: "center" }}>{s.label}</span>
+            <span style={{ fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700", color: darkMode ? "#f1f5f9" : "#2c3e50", textAlign: "center" }}>{s.label}</span>
           </button>
         ))}
       </div>
