@@ -26,14 +26,50 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
   const selectedItem = news.find(n => n.id === selectedNewsId);
 
  const RSS_SOURCES = [
-  { name: "سانا", url: "https://api.rss2json.com/v1/api.json?rss_url=https://sana.sy/feed" },
-  { name: "عنب بلدي", url: "https://api.rss2json.com/v1/api.json?rss_url=https://www.enabbaladi.net/feed" },
-{ name: "الإخبارية السورية", url: "https://api.rss2json.com/v1/api.json?rss_url=https://alikhbariah.com/feed" },
+ { name: "عنب بلدي", url: "https://api.rss2json.com/v1/api.json?rss_url=https://www.enabbaladi.net/feed/&count=50" },
 ];
 
   async function loadExternalNews() {
     setExternalLoading(true);
     let all = [];
+
+   for (let page = 1; page <= 5; page++) {
+     try {
+       const res = await fetch(`https://sana.sy/feed/?paged=${page}`);
+       if (!res.ok) break;
+       const xmlText = await res.text();
+       const xml = new DOMParser().parseFromString(xmlText, "application/xml");
+       const items = [...xml.getElementsByTagName("item")];
+       all = [...all, ...items.map(item => {
+         const getText = tag => item.getElementsByTagName(tag)[0]?.textContent?.trim() || "";
+         const thumbnail = item.getElementsByTagName("media:thumbnail")[0]?.getAttribute("url") || "";
+         return {
+           title: getText("title"),
+           link: getText("link"),
+           pubDate: getText("pubDate"),
+           thumbnail,
+           source: "سانا",
+         };
+       })];
+     } catch {
+       break;
+     }
+   }
+
+   try {
+     const res = await fetch("https://alikhbariah.com/wp-json/wp/v2/posts?per_page=50&page=1&_fields=id,date,link,title,excerpt,jetpack_featured_media_url");
+     const data = await res.json();
+     if (Array.isArray(data)) {
+       all = [...all, ...data.map(item => ({
+         title: item.title?.rendered || "",
+         link: item.link || "",
+         pubDate: item.date || "",
+         thumbnail: item.jetpack_featured_media_url || "",
+         source: "الإخبارية السورية",
+       }))];
+     }
+   } catch {}
+
     for (const src of RSS_SOURCES) {
       try {
         const res = await fetch(src.url);
@@ -44,7 +80,7 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
       } catch {}
     }
     all.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
-    setExternalNews(all.slice(0, 30));
+    setExternalNews(all.slice(0, 50));
     setExternalLoading(false);
   }
 
@@ -172,7 +208,7 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
                     <div style={{ background: "#f5eef8", borderRadius: "8px", padding: "6px 10px",
                       fontSize: "11px", color: "#8e44ad", fontWeight: "700", display: "inline-flex",
                       alignItems: "center", gap: "4px" }}>
-                      🤖 نُشر تلقائياً من {item.source}
+                      {item.source}
                     </div>
                   </div>
                 </a>

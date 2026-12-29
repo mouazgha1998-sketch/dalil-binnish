@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { MOCK_CATEGORIES, MOCK_CONTACTS } from "@/config/constants";
+import { MOCK_CATEGORIES, MOCK_CONTACTS, SITE_URL } from "@/config/constants";
 import { supabase } from "@/lib/supabase";
 import { getCache, setCache, clearCache } from "@/lib/cache";
 import { getErrorMessage } from "@/lib/errors";
@@ -163,6 +163,16 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
                 </button>
               </a>
             </div>
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(`📞 ${selectedContact.name}\n${selectedContact.phone}\n\nللمزيد من خدمات وأخبار بنش، تفضل بزيارة موقع دليل بنش:\n${SITE_URL}`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ display: "block", marginTop: "8px", textDecoration: "none" }}
+            >
+              <button style={{ width: "100%", padding: "12px", background: "#128C7E", color: "#fff", border: "none", borderRadius: "10px", fontWeight: "800", cursor: "pointer" }}>
+                📤 مشاركة جهة الاتصال
+              </button>
+            </a>
             {canEdit && (
               <div style={{ marginTop: "12px", display: "flex", gap: "8px" }}>
                 <button onClick={() => { setEditingContactId(selectedContact.id); setSelectedContact(null); setAddingContact(selectedContact.category_id); setNewContact({ name: selectedContact.name, phone: selectedContact.phone, description: selectedContact.description || "" }); }} style={{ flex: 1, padding: "10px", background: "#f59e0b", color: "#fff", border: "none", borderRadius: "8px", fontWeight: "800", cursor: "pointer" }}>تعديل</button>

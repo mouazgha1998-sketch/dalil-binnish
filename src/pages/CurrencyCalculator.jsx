@@ -20,7 +20,7 @@ export default function CurrencyCalculator({ onBack, isAdmin, adminRole }) {
   const currencyLabels = {
     USD: "💵 دولار أمريكي",
     TRY: "🇹🇷 ليرة تركية",
-    SYP: "🇸🇾 ليرة سورية",
+    SYP: "ليرة سورية",
     SYP_OLD: "🕰️ ليرة سورية قديمة",
   };
 

@@ -93,6 +93,16 @@ export default function GlobalStyles() {
       border-color: #2a3a59 !important;
     }
     @keyframes fadeInUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes homeCardRipple { to { transform: translate(-50%, -50%) scale(1); opacity: 0; } }
+    .home-card-ripple {
+      position: absolute;
+      z-index: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.45);
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(0);
+      animation: homeCardRipple 450ms ease-out forwards;
+    }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     @keyframes flipToAd { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(180deg); } }
     @keyframes flipToElec { 0% { transform: rotateY(180deg); } 100% { transform: rotateY(0deg); } }

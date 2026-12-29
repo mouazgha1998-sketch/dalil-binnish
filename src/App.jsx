@@ -232,18 +232,37 @@ const SECTIONS = [
   { id: "transport",    label: "التوصيل",         icon: "transport",  color: "#14b8a6", gradient: "linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)" },
   { id: "mosques",      label: "المساجد",         icon: "mosque",     color: "#059669", gradient: "linear-gradient(135deg, #059669 0%, #10b981 100%)" },
  { id: "cityservices", label: "خدمات المدينة", icon: "city", color: "#1e3a5f", gradient: "linear-gradient(160deg, #1e3a5f 0%, #1d4ed8 60%, #1e40af 100%)" },
-{ id: "currency", label: "حاسبة العملات", icon: "currency", color: "#06b6d4", gradient: "linear-gradient(135deg, #06b6d4 0%, #14b8a6 100%)" },
+{ id: "currency", label: "حاسبة العملات", icon: "currencyExchange", color: "#06b6d4", gradient: "linear-gradient(135deg, #06b6d4 0%, #14b8a6 100%)" },
  { id: "realestate", label: "العقارات", icon: "home", color: "#0f766e", gradient: "linear-gradient(135deg, #0f766e 0%, #0d9488 100%)" },
 ];
 
 function HomeGrid({ onNavigate }) {
+  const [ripple, setRipple] = useState(null);
+
+  const showRipple = (event, sectionId) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const size = Math.max(bounds.width, bounds.height) * 2;
+    setRipple({
+      sectionId,
+      size,
+      x: event.clientX - bounds.left,
+      y: event.clientY - bounds.top,
+      key: Date.now(),
+    });
+  };
+
   return (
     <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "16px", padding: "20px", background: "linear-gradient(180deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.5) 100%)" }}>
       {SECTIONS.map((s, i) => (
-        <button key={s.id} onClick={() => onNavigate(s.id)} style={{ 
+        <button key={s.id} onClick={e => {
+          if (e.detail === 0) showRipple(e, s.id);
+          setTimeout(() => onNavigate(s.id), 200);
+        }} onPointerDown={e => showRipple(e, s.id)} style={{ 
           background: s.gradient, 
           border: "none", 
           borderRadius: "18px", 
+          position: "relative",
+          overflow: "hidden",
           padding: "20px 12px", 
           cursor: "pointer", 
           display: "flex", 
@@ -260,10 +279,18 @@ function HomeGrid({ onNavigate }) {
           onMouseUp={e => e.currentTarget.style.transform = "scale(1) translateZ(0)"}
           onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-8px) translateZ(0)"; e.currentTarget.style.boxShadow = "0 15px 35px rgba(0,0,0,0.2)"; }}
           onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0) translateZ(0)"; e.currentTarget.style.boxShadow = "0 8px 20px rgba(0,0,0,0.12)"; }}>
-          <div style={{ width: "52px", height: "52px", borderRadius: "16px", background: "rgba(255,255,255,0.3)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.5)", backdropFilter: "blur(10px)" }}>
+          <div style={{ width: "52px", height: "52px", borderRadius: "16px", background: "rgba(255,255,255,0.3)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.5)", backdropFilter: "blur(10px)", position: "relative", zIndex: 1 }}>
             <Icon name={s.icon} size={28} color="#fff" />
           </div>
-          <span style={{ fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "800", color: "#fff", textAlign: "center", lineHeight: "1.3", textShadow: "0 2px 4px rgba(0,0,0,0.2)", letterSpacing: "0.3px" }}>{s.label}</span>
+          <span style={{ fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "800", color: "#fff", textAlign: "center", lineHeight: "1.3", textShadow: "0 2px 4px rgba(0,0,0,0.2)", letterSpacing: "0.3px", position: "relative", zIndex: 1 }}>{s.label}</span>
+          {ripple?.sectionId === s.id && (
+            <span
+              key={ripple.key}
+              className="home-card-ripple"
+              onAnimationEnd={() => setRipple(current => current?.key === ripple.key ? null : current)}
+              style={{ width: ripple.size, height: ripple.size, left: ripple.x, top: ripple.y }}
+            />
+          )}
         </button>
       ))}
     </div>
