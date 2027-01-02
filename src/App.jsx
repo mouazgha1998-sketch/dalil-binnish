@@ -258,27 +258,27 @@ function HomeGrid({ onNavigate }) {
     <style>{`
       @media (max-width: 599px) {
         .home-grid-button {
-          height: 100px !important;
-          min-height: 100px !important;
+          height: 102px !important;
+          min-height: 102px !important;
           padding: 8px !important;
           gap: 10px !important;
           box-sizing: border-box !important;
         }
         .home-grid-icon {
-          width: 44px !important;
-          height: 44px !important;
-          flex: 0 0 44px !important;
+          width: 48px !important;
+          height: 48px !important;
+          flex: 0 0 48px !important;
         }
         .home-grid-icon svg {
           width: 24px;
           height: 24px;
         }
         .home-grid-label {
-          font-size: 13px !important;
+          font-size: 14px !important;
         }
         .home-grid-button.home-grid-wide {
-          height: 70px !important;
-          min-height: 70px !important;
+          height: 74px !important;
+          min-height: 74px !important;
           grid-column: 1 / -1 !important;
           flex-direction: row !important;
           justify-content: center !important;

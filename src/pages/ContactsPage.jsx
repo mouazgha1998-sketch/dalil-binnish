@@ -8,12 +8,21 @@ import { savePendingRequest } from "@/lib/pendingRequests";
 import Icon from "@/components/common/Icon";
 import { SECTION_COLORS } from "@/config/sectionColors";
 
+function getCategoryIcon(categoryName) {
+  const name = String(categoryName || "");
+  if (name.includes("صيدل")) return "pharmacy";
+  if (name.includes("بلدي") || name.includes("خدمات")) return "city";
+  if (name.includes("إسعاف") || name.includes("طوارئ")) return "phone";
+  if (name.includes("مشافي") || name.includes("مشفى") || name.includes("مستشفى") || name.includes("عياد")) return "contacts";
+  return "contacts";
+}
+
 export default function ContactsPage({ isAdmin, adminRole, editorPerms }) {
   const sectionColor = SECTION_COLORS.contacts;
   const [categories, setCategories] = useState([]);
   const [contacts,   setContacts]   = useState([]);
   const [search,     setSearch]     = useState("");
-  const [openCats,   setOpenCats]   = useState({});
+  const [selectedCategoryId, setSelectedCategoryId] = useState(null);
   const [copied,     setCopied]     = useState(null);
   const [toast,      setToast]      = useState(null);
   const [loading,    setLoading]    = useState(true);
@@ -26,17 +35,6 @@ export default function ContactsPage({ isAdmin, adminRole, editorPerms }) {
   const [selectedContact, setSelectedContact] = useState(null);
 
   const canEdit = canDo("contacts", isAdmin, adminRole, editorPerms);
-
-  useEffect(() => {
-    if (search.trim()) {
-      const newOpen = {};
-      categories.forEach(cat => {
-        if (contacts.some(c => c.category_id === cat.id && (c.name.includes(search) || c.phone.includes(search))))
-          newOpen[cat.id] = true;
-      });
-      setOpenCats(newOpen);
-    }
-  }, [search, contacts, categories]);
 
   useEffect(() => { loadData(); }, []);
 
@@ -60,7 +58,6 @@ export default function ContactsPage({ isAdmin, adminRole, editorPerms }) {
     });
   };
 
-const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
   const addCategory = async () => {
     if (!newCatName.trim()) return;
     const res = await supabase("categories", "POST", { name: newCatName });
@@ -141,10 +138,70 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
     loadData();
   };
 
-  const filtered = contacts.filter(c => c.name.includes(search) || c.phone.includes(search));
+  const query = search.trim().toLocaleLowerCase();
+  const filtered = contacts.filter(c =>
+    `${c.name || ""} ${c.phone || ""}`.toLocaleLowerCase().includes(query)
+  );
+  const orderedCategories = [...categories].sort((a, b) => {
+    const aEmpty = !contacts.some(contact => contact.category_id === a.id);
+    const bEmpty = !contacts.some(contact => contact.category_id === b.id);
+    return Number(aEmpty) - Number(bEmpty);
+  });
+  const selectedCategory = categories.find(category => category.id === selectedCategoryId);
+  const searchResultsByCategory = orderedCategories
+    .map(category => ({
+      category,
+      contacts: filtered.filter(contact => contact.category_id === category.id),
+    }))
+    .filter(group => group.contacts.length > 0);
+  const renderAddContactForm = categoryId => (
+    <div style={{ padding: "12px 16px", background: "#f0faf5", borderTop: "1px solid #e8e8e8" }}>
+      <input value={newContact.name} onChange={e => setNewContact(p => ({ ...p, name: e.target.value }))} placeholder="الاسم"
+        style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "6px", boxSizing: "border-box" }} />
+      <input value={newContact.phone} onChange={e => setNewContact(p => ({ ...p, phone: e.target.value }))} placeholder="رقم الهاتف" type="tel"
+        style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
+      <textarea value={newContact.description} onChange={e => setNewContact(p => ({ ...p, description: e.target.value }))} placeholder="وصف جهة الاتصال (اختياري)" rows={2}
+        style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
+      <div style={{ display: "flex", gap: "8px" }}>
+        <button onClick={() => addContact(categoryId)} disabled={savingContact} style={{ flex: 1, padding: "8px", background: savingContact ? "#94d3b6" : sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: savingContact ? "not-allowed" : "pointer", fontWeight: "700" }}>
+          {savingContact ? "جاري الحفظ..." : editingContactId ? "حفظ التعديل" : "حفظ"}
+        </button>
+        <button onClick={() => { setAddingContact(null); setNewContact({ name: "", phone: "", description: "" }); setEditingContactId(null); }} style={{ flex: 1, padding: "8px", background: "#e8e8e8", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
+      </div>
+    </div>
+  );
+  const renderContact = c => (
+    <div key={c.id} onClick={() => setSelectedContact(c)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderTop: "1px solid #f0f0f0", background: "#f8f9fa", margin: "8px 0", borderRadius: "8px", transition: "all 0.3s", cursor: "pointer" }}>
+      <div>
+        <div style={{ fontWeight: "800", fontSize: "14px", color: "#2c3e50" }}>{c.name}</div>
+        <div style={{ fontSize: "13px", color: "#059669", marginTop: "4px", direction: "ltr", textAlign: "right", fontFamily: "monospace", fontWeight: "600" }}>{c.phone}</div>
+      </div>
+      <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+        <button onClick={event => { event.stopPropagation(); copyNumber(c.phone, c.id); }} style={{ background: copied === c.id ? "linear-gradient(135deg, #059669 0%, #047857 100%)" : "rgba(5, 150, 105, 0.1)", border: `2px solid ${copied === c.id ? "#059669" : "#059669"}`, borderRadius: "10px", padding: "8px 10px", cursor: "pointer", transition: "all 0.3s", boxShadow: copied === c.id ? "0 4px 12px rgba(5, 150, 105, 0.3)" : "none" }}>
+          <Icon name={copied === c.id ? "check" : "copy"} size={16} color={copied === c.id ? "#fff" : "#667eea"} />
+        </button>
+        <a onClick={event => event.stopPropagation()} href={`tel:${c.phone}`} style={{ background: "linear-gradient(135deg, #059669 0%, #047857 100%)", border: "none", borderRadius: "10px", padding: "8px 10px", display: "flex", alignItems: "center", textDecoration: "none", boxShadow: "0 4px 12px rgba(5, 150, 105, 0.3)", cursor: "pointer", transition: "all 0.3s" }}>
+          <Icon name="phone" size={16} color="#fff" />
+        </a>
+        {canEdit && <button onClick={event => { event.stopPropagation(); deleteContact(c.id); }} style={{ background: "rgba(238, 90, 111, 0.1)", border: "2px solid #ee5a6f", borderRadius: "10px", padding: "8px 10px", cursor: "pointer", transition: "all 0.3s" }}><Icon name="trash" size={16} color="#ee5a6f" /></button>}
+      </div>
+    </div>
+  );
 
   return (
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
+      <style>{`
+        .contacts-category-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+        }
+        @media (min-width: 768px) {
+          .contacts-category-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+          }
+        }
+      `}</style>
       {selectedContact && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 9999 }} onClick={() => setSelectedContact(null)}>
           <div onClick={e => e.stopPropagation()} style={{ width: "92%", maxWidth: "480px", background: "#fff", borderRadius: "12px", padding: "18px", boxShadow: "0 20px 60px rgba(2,6,23,0.4)", fontFamily: "'Cairo', sans-serif" }}>
@@ -177,7 +234,7 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
             </a>
             {canEdit && (
               <div style={{ marginTop: "12px", display: "flex", gap: "8px" }}>
-                <button onClick={() => { setEditingContactId(selectedContact.id); setSelectedContact(null); setAddingContact(selectedContact.category_id); setNewContact({ name: selectedContact.name, phone: selectedContact.phone, description: selectedContact.description || "" }); }} style={{ flex: 1, padding: "10px", background: "#f59e0b", color: "#fff", border: "none", borderRadius: "8px", fontWeight: "800", cursor: "pointer" }}>تعديل</button>
+                <button onClick={() => { setEditingContactId(selectedContact.id); setSelectedCategoryId(selectedContact.category_id); setSearch(""); setSelectedContact(null); setAddingContact(selectedContact.category_id); setNewContact({ name: selectedContact.name, phone: selectedContact.phone, description: selectedContact.description || "" }); }} style={{ flex: 1, padding: "10px", background: "#f59e0b", color: "#fff", border: "none", borderRadius: "8px", fontWeight: "800", cursor: "pointer" }}>تعديل</button>
                 <button onClick={() => { if (confirm('حذف جهة الاتصال؟')) { deleteContact(selectedContact.id); setSelectedContact(null); } }} style={{ flex: 1, padding: "10px", background: "#ef4444", color: "#fff", border: "none", borderRadius: "8px", fontWeight: "800", cursor: "pointer" }}>حذف</button>
               </div>
             )}
@@ -189,7 +246,7 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
           ✅ تم نسخ الرقم: {toast}
         </div>
       )}
-      <input value={search} onChange={e => setSearch(e.target.value)} placeholder="🔍 ابحث عن اسم أو رقم..."
+      <input value={search} onChange={e => { setSearch(e.target.value); if (e.target.value.trim()) setSelectedCategoryId(null); }} placeholder="🔍 ابحث عن اسم أو رقم..."
         style={{ width: "100%", padding: "12px 16px", borderRadius: "12px", border: "2px solid #e8e8e8", fontFamily: "'Cairo', sans-serif", fontSize: "14px", outline: "none", boxSizing: "border-box", background: "#f8f9fa", marginBottom: "16px" }} />
       {canEdit && (
         <button onClick={() => setShowAddCat(true)} style={{ width: "100%", padding: "12px", background: sectionColor.gradient, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
@@ -206,67 +263,71 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
           </div>
         </div>
       )}
-      {loading ? <div style={{ textAlign: "center", padding: "40px", color: "#888" }}>جاري التحميل...</div> :
-        categories.map(cat => {
-          const catContacts = filtered.filter(c => c.category_id === cat.id);
-          const isOpen = openCats[cat.id];
-          return (
-            <div key={cat.id} style={{ marginBottom: "10px", borderRadius: "14px", overflow: "hidden", border: "1.5px solid #e8e8e8", background: "#fff" }}>
-              <div onClick={() => toggleCat(cat.id)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", cursor: "pointer", background: isOpen ? sectionColor.strong : "#fff" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <span style={{ fontWeight: "700", fontSize: "14px", color: isOpen ? "#fff" : "#2c3e50" }}>{cat.name}</span>
-                  <span style={{ background: sectionColor.primary, color: "#fff", borderRadius: "20px", padding: "1px 8px", fontSize: "11px", fontWeight: "700" }}>{catContacts.length}</span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  {canEdit && <>
-                    <button onClick={e => { e.stopPropagation(); setAddingContact(cat.id); }} style={{ background: "#d1fae5", border: "none", borderRadius: "8px", padding: "5px 8px", cursor: "pointer" }}><Icon name="plus" size={14} color={sectionColor.primary} /></button>
-                    <button onClick={e => { e.stopPropagation(); deleteCategory(cat.id); }} style={{ background: "#fdedec", border: "none", borderRadius: "8px", padding: "5px 8px", cursor: "pointer" }}><Icon name="trash" size={14} color="#c0392b" /></button>
-                  </>}
-                  <Icon name={isOpen ? "chevronUp" : "chevronDown"} size={18} color="#888" />
-                </div>
-              </div>
-              {isOpen && (
-                <div>
-                  {addingContact === cat.id && (
-                    <div style={{ padding: "12px 16px", background: "#f0faf5", borderTop: "1px solid #e8e8e8" }}>
-                      <input value={newContact.name} onChange={e => setNewContact(p => ({ ...p, name: e.target.value }))} placeholder="الاسم"
-                        style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "6px", boxSizing: "border-box" }} />
-                      <input value={newContact.phone} onChange={e => setNewContact(p => ({ ...p, phone: e.target.value }))} placeholder="رقم الهاتف" type="tel"
-                        style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
-                          <textarea value={newContact.description} onChange={e => setNewContact(p => ({ ...p, description: e.target.value }))} placeholder="وصف جهة الاتصال (اختياري)" rows={2}
-                            style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
-                      <div style={{ display: "flex", gap: "8px" }}>
-                            <button onClick={() => addContact(cat.id)} disabled={savingContact} style={{ flex: 1, padding: "8px", background: savingContact ? "#94d3b6" : sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: savingContact ? "not-allowed" : "pointer", fontWeight: "700" }}>{savingContact ? 'جاري الحفظ...' : (editingContactId ? 'حفظ التعديل' : 'حفظ')}</button>
-                            <button onClick={() => { setAddingContact(null); setNewContact({ name: "", phone: "", description: "" }); setEditingContactId(null); }} style={{ flex: 1, padding: "8px", background: "#e8e8e8", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
-                      </div>
-                    </div>
-                  )}
-                  {catContacts.length === 0
-                    ? <div style={{ padding: "16px", textAlign: "center", color: "#aaa", fontSize: "13px" }}>لا توجد جهات اتصال</div>
-                    : catContacts.map(c => (
-                      <div key={c.id} onClick={() => setSelectedContact(c)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderTop: "1px solid #f0f0f0", background: "#f8f9fa", margin: "8px 0", borderRadius: "8px", transition: "all 0.3s", cursor: "pointer" }}>
-                        <div>
-                          <div style={{ fontWeight: "800", fontSize: "14px", color: "#2c3e50" }}>{c.name}</div>
-                          <div style={{ fontSize: "13px", color: "#059669", marginTop: "4px", direction: "ltr", textAlign: "right", fontFamily: "monospace", fontWeight: "600" }}>{c.phone}</div>
-                        </div>
-                        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                          <button onClick={(e) => { e.stopPropagation(); copyNumber(c.phone, c.id); }} style={{ background: copied === c.id ? "linear-gradient(135deg, #059669 0%, #047857 100%)" : "rgba(5, 150, 105, 0.1)", border: `2px solid ${copied === c.id ? "#059669" : "#059669"}`, borderRadius: "10px", padding: "8px 10px", cursor: "pointer", transition: "all 0.3s", boxShadow: copied === c.id ? "0 4px 12px rgba(5, 150, 105, 0.3)" : "none" }}>
-                            <Icon name={copied === c.id ? "check" : "copy"} size={16} color={copied === c.id ? "#fff" : "#667eea"} />
-                          </button>
-                          <a onClick={e => e.stopPropagation()} href={`tel:${c.phone}`} style={{ background: "linear-gradient(135deg, #059669 0%, #047857 100%)", border: "none", borderRadius: "10px", padding: "8px 10px", display: "flex", alignItems: "center", textDecoration: "none", boxShadow: "0 4px 12px rgba(5, 150, 105, 0.3)", cursor: "pointer", transition: "all 0.3s" }}>
-                            <Icon name="phone" size={16} color="#fff" />
-                          </a>
-                          {canEdit && <button onClick={(e) => { e.stopPropagation(); deleteContact(c.id); }} style={{ background: "rgba(238, 90, 111, 0.1)", border: `2px solid #ee5a6f`, borderRadius: "10px", padding: "8px 10px", cursor: "pointer", transition: "all 0.3s" }}><Icon name="trash" size={16} color="#ee5a6f" /></button>}
-                        </div>
-                      </div>
-                    ))
-                  }
-                </div>
-              )}
-            </div>
-          );
-        })
-      }
+      {loading ? (
+        <div style={{ textAlign: "center", padding: "40px", color: "#888" }}>جاري التحميل...</div>
+      ) : query ? (
+        <section>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
+            <button type="button" onClick={() => { setSearch(""); setSelectedCategoryId(null); }} style={{ padding: "9px 13px", border: 0, borderRadius: "9px", background: sectionColor.strong, color: "#fff", font: "inherit", fontWeight: 700, cursor: "pointer" }}>← رجوع إلى التصنيفات</button>
+            <h2 style={{ margin: 0, color: sectionColor.strong, fontSize: "17px" }}>نتائج البحث</h2>
+          </div>
+          {searchResultsByCategory.length === 0 ? (
+            <div style={{ padding: "20px", textAlign: "center", color: "#64748b", background: "#f8fafc", borderRadius: "12px" }}>لا توجد نتائج مطابقة.</div>
+          ) : searchResultsByCategory.map(({ category, contacts: categoryContacts }) => (
+            <section key={category.id} style={{ marginBottom: "16px" }}>
+              <h3 style={{ margin: "0 0 8px", color: sectionColor.strong, fontSize: "15px" }}>{category.name}</h3>
+              {categoryContacts.map(renderContact)}
+            </section>
+          ))}
+        </section>
+      ) : selectedCategory ? (
+        <section>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "10px", marginBottom: "14px" }}>
+            <button type="button" onClick={() => { setSelectedCategoryId(null); setAddingContact(null); setEditingContactId(null); }} style={{ padding: "9px 13px", border: 0, borderRadius: "9px", background: sectionColor.strong, color: "#fff", font: "inherit", fontWeight: 700, cursor: "pointer" }}>← رجوع إلى التصنيفات</button>
+            <h2 style={{ flex: 1, margin: 0, color: sectionColor.strong, fontSize: "18px" }}>{selectedCategory.name}</h2>
+            {canEdit && (
+              <>
+                <button type="button" onClick={() => { setAddingContact(selectedCategory.id); setEditingContactId(null); setNewContact({ name: "", phone: "", description: "" }); }} style={{ display: "flex", alignItems: "center", gap: "6px", padding: "9px 12px", border: 0, borderRadius: "9px", background: sectionColor.gradient, color: "#fff", font: "inherit", fontWeight: 700, cursor: "pointer" }}>
+                  <Icon name="plus" size={16} color="#fff" /> إضافة جهة
+                </button>
+                <button type="button" aria-label="حذف التصنيف" onClick={() => deleteCategory(selectedCategory.id)} style={{ padding: "9px", border: 0, borderRadius: "9px", background: "#fdedec", cursor: "pointer" }}>
+                  <Icon name="trash" size={16} color="#c0392b" />
+                </button>
+              </>
+            )}
+          </div>
+          {addingContact === selectedCategory.id && renderAddContactForm(selectedCategory.id)}
+          {(() => {
+            const categoryContacts = contacts.filter(contact => contact.category_id === selectedCategory.id);
+            return categoryContacts.length === 0
+              ? <div style={{ padding: "24px", textAlign: "center", color: "#64748b", background: "#f8fafc", borderRadius: "12px" }}>لا توجد أرقام بعد</div>
+              : categoryContacts.map(renderContact);
+          })()}
+        </section>
+      ) : (
+        <div className="contacts-category-grid">
+          {orderedCategories.map(category => {
+            const count = contacts.filter(contact => contact.category_id === category.id).length;
+            const empty = count === 0;
+            return (
+              <article key={category.id} style={{ position: "relative", minWidth: 0, border: `1px solid ${empty ? "#e5e7eb" : "#a7f3d0"}`, borderRadius: "14px", background: empty ? "#f3f4f6" : "#fff", opacity: empty ? 0.66 : 1, boxShadow: empty ? "none" : "0 4px 14px rgba(5,150,105,.08)" }}>
+                <button type="button" onClick={() => setSelectedCategoryId(category.id)} style={{ width: "100%", minHeight: "126px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px", padding: "14px 10px", border: 0, borderRadius: "14px", background: "transparent", color: empty ? "#6b7280" : "#1f2937", font: "inherit", cursor: "pointer" }}>
+                  <span style={{ width: "46px", height: "46px", display: "grid", placeItems: "center", borderRadius: "13px", background: empty ? "#e5e7eb" : "#d1fae5" }}>
+                    <Icon name={getCategoryIcon(category.name)} size={24} color={empty ? "#9ca3af" : sectionColor.strong} />
+                  </span>
+                  <strong style={{ textAlign: "center", fontSize: "14px", lineHeight: 1.4 }}>{category.name}</strong>
+                  <span style={{ color: empty ? "#9ca3af" : sectionColor.strong, fontSize: "12px", fontWeight: 700 }}>{count} جهة</span>
+                </button>
+                {canEdit && (
+                  <button type="button" aria-label={`حذف تصنيف ${category.name}`} onClick={() => deleteCategory(category.id)} style={{ position: "absolute", top: "7px", left: "7px", padding: "6px", border: 0, borderRadius: "7px", background: "#fdedec", cursor: "pointer" }}>
+                    <Icon name="trash" size={14} color="#c0392b" />
+                  </button>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
