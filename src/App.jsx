@@ -225,8 +225,8 @@ function ElectricityAdCard({ elecStatus, elecTimer, elecReason, isAdmin, onToggl
 
 // ==================== HOME GRID ====================
 const SECTIONS = [
-  { id: "contacts", label: "جهات الاتصال", icon: "contacts" },
-  { id: "pharmacy", label: "مناوبة الصيدليات", icon: "pharmacy" },
+  { id: "contacts", label: "دليل الهاتف", icon: "contacts" },
+  { id: "pharmacy", label: "الصيدليات", icon: "pharmacy" },
   { id: "news", label: "الأخبار", icon: "news" },
   { id: "transport", label: "التوصيل", icon: "transport" },
   { id: "cityservices", label: "خدمات المدينة", icon: "city" },
@@ -254,9 +254,44 @@ function HomeGrid({ onNavigate }) {
   };
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "16px", padding: "20px", background: "linear-gradient(180deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.5) 100%)" }}>
+    <>
+    <style>{`
+      @media (max-width: 599px) {
+        .home-grid-button {
+          height: 100px !important;
+          min-height: 100px !important;
+          padding: 8px !important;
+          gap: 10px !important;
+          box-sizing: border-box !important;
+        }
+        .home-grid-icon {
+          width: 44px !important;
+          height: 44px !important;
+          flex: 0 0 44px !important;
+        }
+        .home-grid-icon svg {
+          width: 24px;
+          height: 24px;
+        }
+        .home-grid-label {
+          font-size: 13px !important;
+        }
+        .home-grid-button.home-grid-wide {
+          height: 70px !important;
+          min-height: 70px !important;
+          grid-column: 1 / -1 !important;
+          flex-direction: row !important;
+          justify-content: center !important;
+        }
+        .home-grid {
+          gap: 10px !important;
+          padding-bottom: 120px !important;
+        }
+      }
+    `}</style>
+    <div className="home-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "16px", padding: "20px", background: "linear-gradient(180deg, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.5) 100%)" }}>
       {SECTIONS.map((s, i) => (
-        <button key={s.id} onClick={e => {
+        <button key={s.id} className={`home-grid-button${s.id === "contacts" || s.id === "links" ? " home-grid-wide" : ""}`} onClick={e => {
           if (e.detail === 0) showRipple(e, s.id);
           setTimeout(() => onNavigate(s.id), 200);
         }} onPointerDown={e => showRipple(e, s.id)} style={{ 
@@ -282,10 +317,10 @@ function HomeGrid({ onNavigate }) {
           onMouseUp={e => e.currentTarget.style.transform = "scale(1) translateZ(0)"}
           onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-8px) translateZ(0)"; e.currentTarget.style.boxShadow = "0 15px 35px rgba(0,0,0,0.2)"; }}
           onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0) translateZ(0)"; e.currentTarget.style.boxShadow = "0 8px 20px rgba(0,0,0,0.12)"; }}>
-          <div style={{ width: "52px", height: "52px", borderRadius: "16px", background: "rgba(255,255,255,0.3)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.5)", backdropFilter: "blur(10px)", position: "relative", zIndex: 1 }}>
+          <div className="home-grid-icon" style={{ width: "52px", height: "52px", borderRadius: "16px", background: "rgba(255,255,255,0.3)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.5)", backdropFilter: "blur(10px)", position: "relative", zIndex: 1 }}>
             <Icon name={s.icon} size={28} color="#fff" />
           </div>
-          <span style={{ fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "800", color: "#fff", textAlign: "center", lineHeight: "1.3", textShadow: "0 2px 4px rgba(0,0,0,0.2)", letterSpacing: "0.3px", position: "relative", zIndex: 1 }}>{s.label}</span>
+          <span className="home-grid-label" style={{ fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "800", color: "#fff", textAlign: "center", lineHeight: "1.3", textShadow: "0 2px 4px rgba(0,0,0,0.2)", letterSpacing: "0.3px", position: "relative", zIndex: 1 }}>{s.label}</span>
           {ripple?.sectionId === s.id && (
             <span
               key={ripple.key}
@@ -297,6 +332,7 @@ function HomeGrid({ onNavigate }) {
         </button>
       ))}
     </div>
+    </>
   );
 }
 
@@ -803,7 +839,7 @@ setElecReason(reason);
   };
 
   const pageTitle = {
-    home: "دليل بنش", contacts: "جهات الاتصال", news: "الأخبار",
+    home: "دليل بنش", contacts: "دليل الهاتف", news: "الأخبار",
     obituary: "الوفيات", lost: "المفقودات والموجودات", ads: "الإعلانات",
     links: "روابط مهمة", transport: "التوصيل والمواصلات",
     mosques: "المساجد", cityservices: "خدمات المدينة", pharmacy: "مناوبة الصيدليات", settings: "الإعدادات",

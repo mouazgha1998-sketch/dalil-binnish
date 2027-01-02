@@ -86,7 +86,7 @@ function VisitorStats({ darkMode, supabase }) {
 // ==================== EDITOR PERMISSIONS MANAGER ====================
 function EditorPermissionsManager({ editorPerms, setEditorPerms, darkMode, supabase }) {
   const permItems = [
-    { key: "contacts", label: "إضافة جهات الاتصال", icon: "📞" },
+    { key: "contacts", label: "إضافة إلى دليل الهاتف", icon: "📞" },
     { key: "news", label: "إضافة الأخبار", icon: "📰" },
     { key: "obituary", label: "إضافة الوفيات", icon: "🕊️" },
     { key: "ads", label: "إدارة الإعلانات", icon: "📢" },

@@ -19,7 +19,7 @@ export default function NotifBell({ isAdmin, onNavigate, supabase, relativeTime,
   }
 
   const unseen = notifs.filter(n => !seen.includes(n.id)).length;
-  const sectionLabels = { contacts: "جهات الاتصال", news: "الأخبار", obituary: "الوفيات", lost: "المفقودات", ads: "الإعلانات", links: "روابط مهمة", transport: "التوصيل", electricity: "الكهرباء" };
+  const sectionLabels = { contacts: "دليل الهاتف", news: "الأخبار", obituary: "الوفيات", lost: "المفقودات", ads: "الإعلانات", links: "روابط مهمة", transport: "التوصيل", electricity: "الكهرباء" };
   const sectionNav = { contacts: "contacts", news: "news", obituary: "obituary", lost: "lost", ads: "ads", links: "links", transport: "transport", electricity: "home" };
 
   function markAllSeen() {

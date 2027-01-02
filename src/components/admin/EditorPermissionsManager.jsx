@@ -7,7 +7,7 @@ export default function EditorPermissionsManager({ editorPerms, setEditorPerms, 
   const textColor = darkMode ? "#e0e0e0" : "#2c3e50";
 
   const permItems = [
-    { key: "contacts", label: "إضافة جهات الاتصال", icon: "📞" },
+    { key: "contacts", label: "إضافة إلى دليل الهاتف", icon: "📞" },
     { key: "news", label: "إضافة الأخبار", icon: "📰" },
     { key: "obituary", label: "إضافة الوفيات", icon: "🕊️" },
     { key: "ads", label: "إدارة الإعلانات", icon: "📢" },

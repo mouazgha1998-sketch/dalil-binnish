@@ -42,7 +42,7 @@ const [contacts, news, obituaries, ads, lost, drivers, links] = await Promise.al
     : 0;
 
   const sections = [
-    { key: "contacts",   label: "جهات الاتصال", nav: "contacts",  color: "#2980b9", emoji: "📞" },
+    { key: "contacts",   label: "دليل الهاتف", nav: "contacts",  color: "#2980b9", emoji: "📞" },
     { key: "news",       label: "الأخبار", nav: "news",      color: "#8e44ad", emoji: "📰" },
     { key: "obituaries", label: "الوفيات", nav: "obituary",  color: "#2c3e50", emoji: "🕯️" },
     { key: "ads",        label: "الإعلانات", nav: "ads",       color: "#27ae60", emoji: "📢" },

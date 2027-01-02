@@ -14,7 +14,7 @@ export default function Drawer({
 }) {
   const menuItems = [
     { id: "home", label: "الرئيسية", icon: "home" },
-    { id: "contacts", label: "جهات الاتصال", icon: "contacts" },
+    { id: "contacts", label: "دليل الهاتف", icon: "contacts" },
     { id: "news", label: "الأخبار", icon: "news" },
     { id: "obituary", label: "الوفيات", icon: "obituary" },
     { id: "lost", label: "المفقودات", icon: "lost" },
