@@ -2,8 +2,10 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { canDo } from "@/lib/auth";
 import Icon from "@/components/common/Icon";
+import { SECTION_COLORS } from "@/config/sectionColors";
 
 export default function GalleryPage({ isAdmin, adminRole, editorPerms, onBack }) {
+  const sectionColor = SECTION_COLORS.gallery;
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -40,11 +42,11 @@ export default function GalleryPage({ isAdmin, adminRole, editorPerms, onBack })
   return (
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
       <button onClick={onBack} style={{ background: "#f0f0f0", border: "none", borderRadius: "10px", padding: "8px 16px", cursor: "pointer", fontFamily: "'Cairo', sans-serif", marginBottom: "16px", fontWeight: "700" }}>← رجوع</button>
-      <div style={{ background: "linear-gradient(135deg,#c0392b,#922b21)", borderRadius: "14px", padding: "16px", marginBottom: "16px", color: "#fff", textAlign: "center" }}>
+      <div style={{ background: sectionColor.strong, borderRadius: "14px", padding: "16px", marginBottom: "16px", color: "#fff", textAlign: "center" }}>
         <div style={{ fontWeight: "800", fontSize: "18px" }}>📸 معرض صور بنش</div>
       </div>
       {canEdit && (
-        <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg,#c0392b,#922b21)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px" }}>
+        <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px" }}>
           + إضافة صورة
         </button>
       )}
@@ -52,7 +54,7 @@ export default function GalleryPage({ isAdmin, adminRole, editorPerms, onBack })
         <div style={{ background: "#fdedec", borderRadius: "12px", padding: "16px", marginBottom: "16px", border: "2px solid #f1948a" }}>
           <input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="عنوان الصورة" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #f1948a", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
           <input value={form.image_url} onChange={e => setForm(p => ({ ...p, image_url: e.target.value }))} placeholder="رابط الصورة *" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #f1948a", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box" }} />
-          <button onClick={addPhoto} style={{ width: "100%", padding: "12px", background: "#c0392b", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>حفظ</button>
+          <button onClick={addPhoto} style={{ width: "100%", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>حفظ</button>
         </div>
       )}
       {loading ? (

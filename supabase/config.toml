@@ -43,3 +43,6 @@
 
   [functions.admin-users]
   verify_jwt = false
+
+  [functions.pharmacy-management]
+  verify_jwt = false

@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import Icon from "@/components/common/Icon";
+import { SECTION_COLORS } from "@/config/sectionColors";
 
 export default function PollPage({ isAdmin, adminRole, onBack }) {
+  const sectionColor = SECTION_COLORS.poll;
   const [poll, setPoll] = useState(null);
   const [loading, setLoading] = useState(true);
   const [voted, setVoted] = useState(false);
@@ -59,11 +61,11 @@ export default function PollPage({ isAdmin, adminRole, onBack }) {
   return (
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
       <button onClick={onBack} style={{ background: "#f0f0f0", border: "none", borderRadius: "10px", padding: "8px 16px", cursor: "pointer", fontFamily: "'Cairo', sans-serif", marginBottom: "16px", fontWeight: "700" }}>← رجوع</button>
-      <div style={{ background: "linear-gradient(135deg,#8e44ad,#6c3483)", borderRadius: "14px", padding: "16px", marginBottom: "16px", color: "#fff", textAlign: "center" }}>
+      <div style={{ background: sectionColor.strong, borderRadius: "14px", padding: "16px", marginBottom: "16px", color: "#fff", textAlign: "center" }}>
         <div style={{ fontWeight: "800", fontSize: "18px" }}>📊 استطلاع الرأي</div>
       </div>
       {isAdmin && (
-        <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg,#8e44ad,#6c3483)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px" }}>
+        <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px" }}>
           + إنشاء استطلاع جديد
         </button>
       )}
@@ -78,7 +80,7 @@ export default function PollPage({ isAdmin, adminRole, onBack }) {
           ].map(([k, i]) => (
             <input key={k} value={form[k]} onChange={e => setForm(p => ({ ...p, [k]: e.target.value }))} placeholder={`الخيار ${i} ${i < 3 ? "*" : "(اختياري)"}`} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #d2b4de", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
           ))}
-          <button onClick={createPoll} style={{ width: "100%", padding: "12px", background: "#8e44ad", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>نشر الاستطلاع</button>
+          <button onClick={createPoll} style={{ width: "100%", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>نشر الاستطلاع</button>
         </div>
       )}
       {loading ? (
@@ -99,10 +101,10 @@ export default function PollPage({ isAdmin, adminRole, onBack }) {
             const pct = total > 0 ? Math.round(((votes[i] || 0) / total) * 100) : 0;
             return (
               <div key={i} style={{ marginBottom: "10px" }}>
-                <button onClick={() => vote(i)} disabled={voted} style={{ width: "100%", padding: "12px 14px", borderRadius: "10px", border: "2px solid #8e44ad", background: voted ? "#f5eef8" : "#fff", cursor: voted ? "default" : "pointer", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "600", color: "#2c3e50", textAlign: "right", position: "relative", overflow: "hidden" }}>
+                <button onClick={() => vote(i)} disabled={voted} style={{ width: "100%", padding: "12px 14px", borderRadius: "10px", border: `2px solid ${sectionColor.strong}`, background: voted ? "#f5eef8" : "#fff", cursor: voted ? "default" : "pointer", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "600", color: "#2c3e50", textAlign: "right", position: "relative", overflow: "hidden" }}>
                   {voted && <div style={{ position: "absolute", right: 0, top: 0, height: "100%", width: `${pct}%`, background: "#d2b4de", opacity: .4, transition: "width .5s" }} />}
                   <span style={{ position: "relative" }}>{opt}</span>
-                  {voted && <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", fontWeight: "800", color: "#8e44ad" }}>{pct}%</span>}
+                  {voted && <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", fontWeight: "800", color: sectionColor.strong }}>{pct}%</span>}
                 </button>
               </div>
             );

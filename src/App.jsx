@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import AdminDashboard from "./AdminDashboard";
 import { SITE_URL, MOCK_CATEGORIES, MOCK_CONTACTS, MOCK_TICKER, DEFAULT_PERMS } from "@/config/constants";
+import { SECTION_COLORS } from "@/config/sectionColors";
 import { invokeEdgeFunction, supabase } from "@/lib/supabase";
 import { getCache, setCache, clearCache } from "@/lib/cache";
 import { ErrorLogger, getErrorMessage } from "@/lib/errors";
@@ -224,16 +225,17 @@ function ElectricityAdCard({ elecStatus, elecTimer, elecReason, isAdmin, onToggl
 
 // ==================== HOME GRID ====================
 const SECTIONS = [
-  { id: "contacts",     label: "جهات الاتصال",   icon: "contacts",   color: "#059669", gradient: "linear-gradient(135deg, #059669 0%, #047857 100%)" },
-  { id: "news",         label: "الأخبار",         icon: "news",       color: "#000000", gradient: "linear-gradient(135deg, #3B82F6 0%, #1d4ed8 100%)" },
-  { id: "lost",         label: "المفقودات",       icon: "lost",       color: "#0d9488", gradient: "linear-gradient(135deg, #0d9488 0%, #0f766e 100%)" },
-  { id: "ads",          label: "الإعلانات",       icon: "ads",        color: "#3B82F6", gradient: "linear-gradient(135deg, #3B82F6 0%, #60a5fa 100%)" },
-  { id: "links",        label: "روابط مهمة",      icon: "links",      color: "#06b6d4", gradient: "linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)" },
-  { id: "transport",    label: "التوصيل",         icon: "transport",  color: "#14b8a6", gradient: "linear-gradient(135deg, #14b8a6 0%, #0d9488 100%)" },
-  { id: "mosques",      label: "المساجد",         icon: "mosque",     color: "#059669", gradient: "linear-gradient(135deg, #059669 0%, #10b981 100%)" },
- { id: "cityservices", label: "خدمات المدينة", icon: "city", color: "#1e3a5f", gradient: "linear-gradient(160deg, #1e3a5f 0%, #1d4ed8 60%, #1e40af 100%)" },
-{ id: "currency", label: "حاسبة العملات", icon: "currencyExchange", color: "#06b6d4", gradient: "linear-gradient(135deg, #06b6d4 0%, #14b8a6 100%)" },
- { id: "realestate", label: "العقارات", icon: "home", color: "#0f766e", gradient: "linear-gradient(135deg, #0f766e 0%, #0d9488 100%)" },
+  { id: "contacts", label: "جهات الاتصال", icon: "contacts" },
+  { id: "pharmacy", label: "مناوبة الصيدليات", icon: "pharmacy" },
+  { id: "news", label: "الأخبار", icon: "news" },
+  { id: "transport", label: "التوصيل", icon: "transport" },
+  { id: "cityservices", label: "خدمات المدينة", icon: "city" },
+  { id: "mosques", label: "المساجد", icon: "mosque" },
+  { id: "currency", label: "حاسبة العملات", icon: "currencyExchange" },
+  { id: "ads", label: "الإعلانات", icon: "ads" },
+  { id: "realestate", label: "العقارات", icon: "home" },
+  { id: "lost", label: "المفقودات", icon: "lost" },
+  { id: "links", label: "روابط مهمة", icon: "links" },
 ];
 
 function HomeGrid({ onNavigate }) {
@@ -258,11 +260,12 @@ function HomeGrid({ onNavigate }) {
           if (e.detail === 0) showRipple(e, s.id);
           setTimeout(() => onNavigate(s.id), 200);
         }} onPointerDown={e => showRipple(e, s.id)} style={{ 
-          background: s.gradient, 
+          background: SECTION_COLORS[s.id].gradient,
           border: "none", 
           borderRadius: "18px", 
           position: "relative",
           overflow: "hidden",
+          gridColumn: s.id === "contacts" ? "1 / -1" : undefined,
           padding: "20px 12px", 
           cursor: "pointer", 
           display: "flex", 
@@ -540,7 +543,12 @@ function SOSButton({ isAdmin, adminRole }) {
 
 function App() {
   const [currentPage, setCurrentPage]       = useState("home");
+  const [cityServicePage, setCityServicePage] = useState("cityservices");
   const [installPrompt, setInstallPrompt] = useState(null);
+
+useEffect(() => {
+  if (currentPage !== "cityservices") setCityServicePage("cityservices");
+}, [currentPage]);
 
 useEffect(() => {
   window.addEventListener("beforeinstallprompt", (e) => {
@@ -798,11 +806,14 @@ setElecReason(reason);
     home: "دليل بنش", contacts: "جهات الاتصال", news: "الأخبار",
     obituary: "الوفيات", lost: "المفقودات والموجودات", ads: "الإعلانات",
     links: "روابط مهمة", transport: "التوصيل والمواصلات",
-    mosques: "المساجد", cityservices: "خدمات المدينة", settings: "الإعدادات", 
+    mosques: "المساجد", cityservices: "خدمات المدينة", pharmacy: "مناوبة الصيدليات", settings: "الإعدادات",
     currency: "💱 حاسبة العملات",
+    prayer: "أوقات الصلاة", water: "جدول المياه", poll: "استطلاع رأي",
+    events: "الفعاليات", weather: "الطقس", gallery: "معرض الصور",
   };
 
   const canElec = canDo("electricity", isAdmin, adminRole, editorPerms);
+  const headerSection = currentPage === "cityservices" ? cityServicePage : currentPage;
 
   return (
   <div
@@ -914,6 +925,8 @@ style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", 
 
       <AppHeader
         currentPage={currentPage}
+        sectionId={headerSection}
+        titleOverride={pageTitle[headerSection]}
         pageTitle={pageTitle}
         onOpenDrawer={() => setDrawerOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
@@ -964,7 +977,8 @@ style={{ width: "100%", maxWidth: "100%", margin: "0 auto", minHeight: "100vh", 
         {currentPage === "links"       && <LinksPage        isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />}
         {currentPage === "transport"   && <TransportPage    isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />}
         {currentPage === "mosques"     && <MosquesPage      isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />}
-        {currentPage === "cityservices"&& <CityServicesPage isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} darkMode={darkMode} />}
+        {currentPage === "cityservices"&& <CityServicesPage isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} darkMode={darkMode} onSectionChange={setCityServicePage} />}
+        {currentPage === "pharmacy" && <PharmacyDutyPage onBack={() => setCurrentPage("home")} isAdmin={isAdmin} adminRole={adminRole} />}
         {currentPage === "currency" && <CurrencyCalculator onBack={() => setCurrentPage("home")} isAdmin={isAdmin} adminRole={adminRole} />}
           {currentPage === "realestate" && <RealEstatePage isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} />}
         {currentPage === "admin_dashboard" && <AdminDashboard onBack={() => setCurrentPage("settings")} isAdmin={isAdmin} adminRole={adminRole} supabase={supabase} />}

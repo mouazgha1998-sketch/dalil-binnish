@@ -8,8 +8,10 @@ import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
 import { sendNotification } from "@/lib/notifications";
+import { SECTION_COLORS } from "@/config/sectionColors";
 // ==================== OBITUARY PAGE ====================
 export default function ObituaryPage({ isAdmin, adminRole, editorPerms }) {
+  const sectionColor = SECTION_COLORS.obituary;
   const [records,     setRecords]     = useState([]);
   const [loading,     setLoading]     = useState(true);
   const [showForm,    setShowForm]    = useState(false);
@@ -55,11 +57,11 @@ export default function ObituaryPage({ isAdmin, adminRole, editorPerms }) {
 
   return (
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
-      <div style={{ background: "linear-gradient(135deg,#2c3e50,#4a4a4a)", borderRadius: "12px", padding: "14px 16px", marginBottom: "16px", color: "#fff", textAlign: "center" }}>
+      <div style={{ background: sectionColor.strong, borderRadius: "12px", padding: "14px 16px", marginBottom: "16px", color: "#fff", textAlign: "center" }}>
         <div style={{ fontSize: "13px", opacity: .85, lineHeight: "1.8" }}>إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ</div>
       </div>
       {canEdit && (
-        <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg,#2c3e50,#4a4a4a)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+        <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
           <Icon name="plus" size={18} /> {showForm ? "إلغاء" : "إضافة سجل وفاة"}
         </button>
       )}
@@ -69,14 +71,14 @@ export default function ObituaryPage({ isAdmin, adminRole, editorPerms }) {
             <input key={k} type={t} value={form[k]} onChange={e => setForm(p => ({ ...p, [k]: e.target.value }))} placeholder={ph}
               style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #bdc3c7", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
           ))}
-          <button onClick={addRecord} style={{ width: "100%", padding: "12px", background: "#2c3e50", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>حفظ</button>
+          <button onClick={addRecord} style={{ width: "100%", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>حفظ</button>
         </div>
       )}
       {loading ? <div style={{ textAlign: "center", padding: "40px", color: "#888" }}>جاري التحميل...</div> :
         records.length === 0 ? <div style={{ textAlign: "center", padding: "40px", color: "#aaa" }}>لا توجد سجلات</div> :
         records.map(r => (
           <div key={r.id} style={{ background: "#fff", borderRadius: "14px", marginBottom: "12px", overflow: "hidden", border: "2px solid #eaecee", animation: "fadeInUp .3s ease" }}>
-            <div style={{ background: "linear-gradient(135deg,#2c3e50,#4a4a4a)", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ background: sectionColor.strong, padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 {r.image_url ? <img src={r.image_url} alt={r.name} style={{ width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover", border: "2px solid rgba(255,255,255,.3)" }} onError={e => e.target.style.display = "none"} /> :
                   <div style={{ width: "40px", height: "40px", borderRadius: "50%", background: "rgba(255,255,255,.15)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "18px" }}>🕊️</div>}
@@ -104,13 +106,13 @@ export default function ObituaryPage({ isAdmin, adminRole, editorPerms }) {
       {editingItem && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
           <div style={{ background: "#fff", borderRadius: "16px", padding: "20px", width: "100%", maxHeight: "85vh", overflowY: "auto" }}>
-            <div style={{ fontWeight: "800", fontSize: "16px", marginBottom: "14px", color: "#2c3e50" }}>✏️ تعديل سجل الوفاة</div>
+            <div style={{ fontWeight: "800", fontSize: "16px", marginBottom: "14px", color: sectionColor.strong }}>✏️ تعديل سجل الوفاة</div>
             {[["name","الاسم","text"],["death_date","","date"],["funeral_time","موعد الدفن","text"],["condolence_place","مكان التعزية","text"],["image_url","رابط الصورة","text"]].map(([k,ph,t]) => (
               <input key={k} type={t} value={editForm[k] || ""} onChange={e => setEditForm(p => ({ ...p, [k]: e.target.value }))} placeholder={ph}
                 style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
             ))}
             <div style={{ display: "flex", gap: "8px" }}>
-              <button onClick={saveEdit} style={{ flex: 1, padding: "12px", background: "#2c3e50", color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>حفظ</button>
+              <button onClick={saveEdit} style={{ flex: 1, padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>حفظ</button>
               <button onClick={() => setEditingItem(null)} style={{ flex: 1, padding: "12px", background: "#f0f0f0", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
             </div>
           </div>

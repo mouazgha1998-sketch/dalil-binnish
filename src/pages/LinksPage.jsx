@@ -7,8 +7,10 @@ import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
+import { SECTION_COLORS } from "@/config/sectionColors";
 // ==================== LINKS PAGE ====================
 export default function LinksPage({ isAdmin, adminRole, editorPerms }) {
+  const sectionColor = SECTION_COLORS.links;
   const [categories,   setCategories]  = useState([]);
   const [links,        setLinks]       = useState([]);
   const [loading,      setLoading]     = useState(true);
@@ -69,18 +71,18 @@ if (cats && cats.length > 0) setExpandedCat(null);
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
       {canEdit && (
         <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
-          <button onClick={() => { setShowCatForm(!showCatForm); setShowLinkForm(false); }} style={{ flex: 1, padding: "11px", background: "linear-gradient(135deg,#8e44ad,#6c3483)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}><Icon name="plus" size={16} /> فئة جديدة</button>
-          <button onClick={() => { setShowLinkForm(!showLinkForm); setShowCatForm(false); }} style={{ flex: 1, padding: "11px", background: "linear-gradient(135deg,#c0392b,#922b21)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}><Icon name="links" size={16} /> رابط جديد</button>
+          <button onClick={() => { setShowCatForm(!showCatForm); setShowLinkForm(false); }} style={{ flex: 1, padding: "11px", background: sectionColor.gradient, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}><Icon name="plus" size={16} /> فئة جديدة</button>
+          <button onClick={() => { setShowLinkForm(!showLinkForm); setShowCatForm(false); }} style={{ flex: 1, padding: "11px", background: sectionColor.gradient, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}><Icon name="links" size={16} /> رابط جديد</button>
         </div>
       )}
       {canEdit && showCatForm && (
         <div style={{ background: "#f5eef8", borderRadius: "12px", padding: "16px", marginBottom: "16px", border: "2px solid #d7bde2" }}>
           <input placeholder="اسم الفئة" value={catForm.name} onChange={e => setCatForm(p => ({ ...p, name: e.target.value }))} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1.5px solid #d7bde2", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box" }} />
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
-            {ICONS.map(ic => <button key={ic} onClick={() => setCatForm(p => ({ ...p, icon: ic }))} style={{ width: "36px", height: "36px", fontSize: "18px", border: catForm.icon === ic ? "2px solid #8e44ad" : "2px solid #ddd", borderRadius: "8px", background: catForm.icon === ic ? "#f5eef8" : "#fff", cursor: "pointer" }}>{ic}</button>)}
+            {ICONS.map(ic => <button key={ic} onClick={() => setCatForm(p => ({ ...p, icon: ic }))} style={{ width: "36px", height: "36px", fontSize: "18px", border: catForm.icon === ic ? `2px solid ${sectionColor.primary}` : "2px solid #ddd", borderRadius: "8px", background: catForm.icon === ic ? "#f5eef8" : "#fff", cursor: "pointer" }}>{ic}</button>)}
           </div>
           <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={addCategory} style={{ flex: 1, padding: "11px", background: "#8e44ad", color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إضافة</button>
+            <button onClick={addCategory} style={{ flex: 1, padding: "11px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إضافة</button>
             <button onClick={() => setShowCatForm(false)} style={{ flex: 1, padding: "11px", background: "#f0f0f0", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
           </div>
         </div>
@@ -94,7 +96,7 @@ if (cats && cats.length > 0) setExpandedCat(null);
           <input placeholder="عنوان الرابط" value={linkForm.title} onChange={e => setLinkForm(p => ({ ...p, title: e.target.value }))} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1.5px solid #f1948a", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box" }} />
           <input placeholder="الرابط" value={linkForm.url} onChange={e => setLinkForm(p => ({ ...p, url: e.target.value }))} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1.5px solid #f1948a", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box", direction: "ltr" }} />
           <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={addLink} style={{ flex: 1, padding: "11px", background: "#c0392b", color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إضافة</button>
+            <button onClick={addLink} style={{ flex: 1, padding: "11px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إضافة</button>
             <button onClick={() => setShowLinkForm(false)} style={{ flex: 1, padding: "11px", background: "#f0f0f0", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
           </div>
         </div>
@@ -105,7 +107,7 @@ if (cats && cats.length > 0) setExpandedCat(null);
         const isOpen   = expandedCat === cat.id;
         return (
           <div key={cat.id} style={{ marginBottom: "12px", borderRadius: "14px", overflow: "hidden", border: "1.5px solid #e8e8e8", background: "#fff", boxShadow: "0 2px 8px rgba(0,0,0,.06)" }}>
-            <div onClick={() => setExpandedCat(isOpen ? null : cat.id)} style={{ display: "flex", alignItems: "center", padding: "14px 16px", cursor: "pointer", background: isOpen ? "linear-gradient(135deg,#c0392b,#922b21)" : "#f8f8f8" }}>
+            <div onClick={() => setExpandedCat(isOpen ? null : cat.id)} style={{ display: "flex", alignItems: "center", padding: "14px 16px", cursor: "pointer", background: isOpen ? sectionColor.gradient : "#f8f8f8" }}>
               <span style={{ fontSize: "22px", marginLeft: "10px" }}>{cat.icon}</span>
               <span style={{ flex: 1, fontWeight: "700", fontSize: "15px", color: isOpen ? "#fff" : "#333" }}>{cat.name}</span>
               <span style={{ fontSize: "12px", color: isOpen ? "rgba(255,255,255,.7)" : "#aaa", marginLeft: "8px" }}>{catLinks.length} رابط</span>
@@ -117,7 +119,7 @@ if (cats && cats.length > 0) setExpandedCat(null);
                 {catLinks.length === 0 && <div style={{ textAlign: "center", padding: "16px", color: "#bbb", fontSize: "13px" }}>لا توجد روابط في هذه الفئة</div>}
                 {catLinks.map(link => (
                   <div key={link.id} style={{ display: "flex", alignItems: "center", padding: "10px 12px", borderRadius: "10px", marginBottom: "6px", background: "#fafafa", border: "1px solid #f0f0f0" }}>
-                    <a href={link.url} target="_blank" rel="noopener noreferrer" style={{ flex: 1, color: "#c0392b", fontWeight: "600", fontSize: "14px", textDecoration: "none" }}>🔗 {link.title}</a>
+                    <a href={link.url} target="_blank" rel="noopener noreferrer" style={{ flex: 1, color: sectionColor.strong, fontWeight: "600", fontSize: "14px", textDecoration: "none" }}>🔗 {link.title}</a>
                     {canEdit && <button onClick={() => deleteLink(link.id)} style={{ background: "none", border: "none", cursor: "pointer", padding: "4px" }}><Icon name="trash" size={15} color="#e74c3c" /></button>}
                   </div>
                 ))}

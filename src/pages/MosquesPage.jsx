@@ -7,8 +7,10 @@ import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
+import { SECTION_COLORS } from "@/config/sectionColors";
 // ==================== MOSQUES PAGE ====================
 export default function MosquesPage({ isAdmin, adminRole, editorPerms }) {
+  const sectionColor = SECTION_COLORS.mosques;
   const [mosques,     setMosques]     = useState([]);
   const [loading,     setLoading]     = useState(true);
   const [selected,    setSelected]    = useState(null);
@@ -124,14 +126,14 @@ export default function MosquesPage({ isAdmin, adminRole, editorPerms }) {
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
       {canEdit && (
         <button onClick={() => setShowForm(!showForm)}
-          style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg,#1a8a4a,#145a32)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+          style={{ width: "100%", padding: "12px", background: sectionColor.gradient, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
           <Icon name="plus" size={18} /> {showForm ? "إلغاء" : "إضافة مسجد جديد"}
         </button>
       )}
 
       {orderChanged && isSuper && (
         <button onClick={confirmSaveOrder} disabled={saving}
-          style={{ width: "100%", padding: "12px", background: saving ? "rgba(10,140,105,.5)" : "linear-gradient(135deg,#10b981,#059669)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: saving ? "not-allowed" : "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+          style={{ width: "100%", padding: "12px", background: saving ? `${sectionColor.strong}80` : sectionColor.strong, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: saving ? "not-allowed" : "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
           💾 {saving ? "جاري الحفظ..." : "حفظ الترتيب الجديد"}
         </button>
       )}
@@ -145,7 +147,7 @@ export default function MosquesPage({ isAdmin, adminRole, editorPerms }) {
           <textarea value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} placeholder="ملاحظات إضافية" rows={3}
             style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #a9dfbf", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", resize: "none", boxSizing: "border-box" }} />
           <button onClick={addMosque}
-            style={{ width: "100%", padding: "12px", background: "#1a8a4a", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>
+            style={{ width: "100%", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>
             حفظ المسجد
           </button>
         </div>
@@ -165,7 +167,7 @@ export default function MosquesPage({ isAdmin, adminRole, editorPerms }) {
                   onClick={() => openMosque(m)}>
                   {m.image_url
                     ? <img src={m.image_url} alt={m.name} style={{ width: "100%", height: "120px", objectFit: "cover" }} onError={e => e.target.style.display = "none"} />
-                    : <div style={{ width: "100%", height: "120px", background: "linear-gradient(135deg,#1a8a4a,#145a32)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "48px" }}>🕌</div>
+                    : <div style={{ width: "100%", height: "120px", background: sectionColor.gradient, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "48px" }}>🕌</div>
                   }
                   <div style={{ padding: "10px" }}>
                     <div style={{ fontWeight: "800", fontSize: "13px", color: "#2c3e50", textAlign: "center" }}>{m.name}</div>
@@ -175,15 +177,15 @@ export default function MosquesPage({ isAdmin, adminRole, editorPerms }) {
                     {isSuper && (
                       <>
                         <button onClick={e => { e.stopPropagation(); moveUp(idx); }} disabled={idx === 0}
-                          style={{ background: idx === 0 ? "rgba(0,0,0,.2)" : "rgba(52,152,219,.9)", border: "none", borderRadius: "6px", padding: "4px 6px", cursor: idx === 0 ? "not-allowed" : "pointer" }}>
+                          style={{ background: idx === 0 ? "rgba(0,0,0,.2)" : sectionColor.strong, border: "none", borderRadius: "6px", padding: "4px 6px", cursor: idx === 0 ? "not-allowed" : "pointer" }}>
                           <Icon name="arrow" size={13} color="#fff" /> ⬆️
                         </button>
                         <button onClick={e => { e.stopPropagation(); moveDown(idx); }} disabled={idx === mosques.length - 1}
-                          style={{ background: idx === mosques.length - 1 ? "rgba(0,0,0,.2)" : "rgba(52,152,219,.9)", border: "none", borderRadius: "6px", padding: "4px 6px", cursor: idx === mosques.length - 1 ? "not-allowed" : "pointer" }}>
+                          style={{ background: idx === mosques.length - 1 ? "rgba(0,0,0,.2)" : sectionColor.strong, border: "none", borderRadius: "6px", padding: "4px 6px", cursor: idx === mosques.length - 1 ? "not-allowed" : "pointer" }}>
                           ⬇️
                         </button>
                         <button onClick={e => { e.stopPropagation(); setEditingItem(m.id); setEditForm({ name: m.name, image_url: m.image_url || "", imam: m.imam || "", khatib: m.khatib || "", location: m.location || "", notes: m.notes || "" }); }}
-                          style={{ background: "rgba(41,128,185,.9)", border: "none", borderRadius: "6px", padding: "4px 6px", cursor: "pointer" }}>
+                          style={{ background: sectionColor.strong, border: "none", borderRadius: "6px", padding: "4px 6px", cursor: "pointer" }}>
                           <Icon name="edit" size={13} color="#fff" />
                         </button>
                       </>
@@ -209,7 +211,7 @@ export default function MosquesPage({ isAdmin, adminRole, editorPerms }) {
 
             {selected.image_url
               ? <img src={selected.image_url} alt={selected.name} style={{ width: "100%", height: "200px", objectFit: "cover" }} />
-              : <div style={{ width: "100%", height: "200px", background: "linear-gradient(135deg,#1a8a4a,#145a32)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "80px" }}>🕌</div>
+              : <div style={{ width: "100%", height: "200px", background: sectionColor.gradient, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "80px" }}>🕌</div>
             }
 
             <div style={{ padding: "18px" }}>
@@ -251,7 +253,7 @@ export default function MosquesPage({ isAdmin, adminRole, editorPerms }) {
 
               {/* ── التعليقات ── */}
               <div style={{ marginTop: "16px", borderTop: "1.5px solid #f0f0f0", paddingTop: "14px" }}>
-                <div style={{ fontWeight: "800", fontSize: "14px", color: "#1a8a4a", marginBottom: "12px" }}>
+                <div style={{ fontWeight: "800", fontSize: "14px", color: sectionColor.strong, marginBottom: "12px" }}>
                   💬 التعليقات {comments.length > 0 && `(${comments.length})`}
                 </div>
 
@@ -280,20 +282,20 @@ export default function MosquesPage({ isAdmin, adminRole, editorPerms }) {
 
                 {/* نموذج تعليق جديد */}
                 <div style={{ marginTop: "12px", background: "#eafaf1", borderRadius: "12px", padding: "12px", border: "1.5px solid #a9dfbf" }}>
-                  <div style={{ fontWeight: "700", fontSize: "13px", color: "#1a8a4a", marginBottom: "8px" }}>✍️ أضف تعليقاً</div>
+                  <div style={{ fontWeight: "700", fontSize: "13px", color: sectionColor.strong, marginBottom: "8px" }}>✍️ أضف تعليقاً</div>
                   <input value={newComment.author} onChange={e => setNewComment(p => ({ ...p, author: e.target.value }))} placeholder="اسمك *"
                     style={{ width: "100%", padding: "9px", borderRadius: "8px", border: "1px solid #a9dfbf", fontFamily: "'Cairo', sans-serif", fontSize: "13px", marginBottom: "8px", boxSizing: "border-box" }} />
                   <textarea value={newComment.text} onChange={e => setNewComment(p => ({ ...p, text: e.target.value }))} placeholder="تعليقك *" rows={3}
                     style={{ width: "100%", padding: "9px", borderRadius: "8px", border: "1px solid #a9dfbf", fontFamily: "'Cairo', sans-serif", fontSize: "13px", marginBottom: "8px", resize: "none", boxSizing: "border-box" }} />
                   <button onClick={submitComment} disabled={submitting}
-                    style={{ width: "100%", padding: "10px", background: submitting ? "#aaa" : "#1a8a4a", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", fontSize: "13px", cursor: submitting ? "not-allowed" : "pointer" }}>
+                    style={{ width: "100%", padding: "10px", background: submitting ? "#aaa" : sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", fontSize: "13px", cursor: submitting ? "not-allowed" : "pointer" }}>
                     {submitting ? "جاري الإرسال..." : "إرسال التعليق 💬"}
                   </button>
                 </div>
               </div>
 
               <button onClick={() => setSelected(null)}
-                style={{ width: "100%", marginTop: "14px", padding: "12px", background: "#1a8a4a", color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", fontSize: "14px", cursor: "pointer" }}>
+                style={{ width: "100%", marginTop: "14px", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", fontSize: "14px", cursor: "pointer" }}>
                 إغلاق
               </button>
             </div>
@@ -305,7 +307,7 @@ export default function MosquesPage({ isAdmin, adminRole, editorPerms }) {
       {editingItem && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
           <div style={{ background: "#fff", borderRadius: "16px", padding: "20px", width: "100%", maxHeight: "85vh", overflowY: "auto" }}>
-            <div style={{ fontWeight: "800", fontSize: "16px", marginBottom: "14px", color: "#1a8a4a" }}>✏️ تعديل المسجد</div>
+            <div style={{ fontWeight: "800", fontSize: "16px", marginBottom: "14px", color: sectionColor.strong }}>✏️ تعديل المسجد</div>
 
             {editForm.image_url ? (
               <img src={editForm.image_url} alt="معاينة"
@@ -324,7 +326,7 @@ export default function MosquesPage({ isAdmin, adminRole, editorPerms }) {
 
             <div style={{ display: "flex", gap: "8px" }}>
               <button onClick={saveEdit}
-                style={{ flex: 1, padding: "12px", background: "#1a8a4a", color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>
+                style={{ flex: 1, padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>
                 حفظ
               </button>
               <button onClick={() => setEditingItem(null)}

@@ -7,8 +7,10 @@ import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
+import { SECTION_COLORS } from "@/config/sectionColors";
 // ==================== ADS PAGE ====================
 export default function AdsPage({ isAdmin, adminRole, editorPerms }) {
+  const sectionColor = SECTION_COLORS.ads;
   const [ads,          setAds]         = useState([]);
   const [loading,      setLoading]     = useState(true);
   const [showForm,     setShowForm]    = useState(false);
@@ -64,7 +66,7 @@ export default function AdsPage({ isAdmin, adminRole, editorPerms }) {
 
   return (
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
-      <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg,#27ae60,#1e8449)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+      <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: sectionColor.gradient, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
         <Icon name="plus" size={18} /> {showForm ? "إلغاء" : "أضف إعلانك مجاناً"}
       </button>
       {showForm && (
@@ -74,13 +76,13 @@ export default function AdsPage({ isAdmin, adminRole, editorPerms }) {
           <textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="وصف الإعلان" rows={3} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #a9dfbf", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", resize: "none", boxSizing: "border-box" }} />
           <input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} placeholder="رقم التواصل *" type="tel" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #a9dfbf", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
           <input value={form.image_url} onChange={e => setForm(p => ({ ...p, image_url: e.target.value }))} placeholder="رابط الصورة (اختياري)" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #a9dfbf", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box" }} />
-          <button onClick={submitAd} style={{ width: "100%", padding: "12px", background: "#27ae60", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إرسال الإعلان</button>
+          <button onClick={submitAd} style={{ width: "100%", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إرسال الإعلان</button>
         </div>
       )}
       {isAdmin && (
         <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
           {[{ id: "approved", label: "المنشورة" }, { id: "pending", label: `بانتظار الموافقة (${pending.length})` }].map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)} style={{ flex: 1, padding: "10px", borderRadius: "10px", border: "none", cursor: "pointer", background: tab === t.id ? "#27ae60" : "#f0f0f0", color: tab === t.id ? "#fff" : "#555", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700" }}>{t.label}</button>
+            <button key={t.id} onClick={() => setTab(t.id)} style={{ flex: 1, padding: "10px", borderRadius: "10px", border: "none", cursor: "pointer", background: tab === t.id ? sectionColor.strong : "#f0f0f0", color: tab === t.id ? "#fff" : "#555", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700" }}>{t.label}</button>
           ))}
         </div>
       )}
@@ -134,13 +136,13 @@ export default function AdsPage({ isAdmin, adminRole, editorPerms }) {
       {editingItem && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
           <div style={{ background: "#fff", borderRadius: "16px", padding: "20px", width: "100%" }}>
-            <div style={{ fontWeight: "800", fontSize: "16px", marginBottom: "14px", color: "#27ae60" }}>✏️ تعديل الإعلان</div>
+            <div style={{ fontWeight: "800", fontSize: "16px", marginBottom: "14px", color: sectionColor.strong }}>✏️ تعديل الإعلان</div>
             <input value={editForm.title || ""} onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))} placeholder="العنوان" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
             <textarea value={editForm.description || ""} onChange={e => setEditForm(p => ({ ...p, description: e.target.value }))} placeholder="الوصف" rows={3} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", resize: "none", boxSizing: "border-box" }} />
             <input value={editForm.phone || ""} onChange={e => setEditForm(p => ({ ...p, phone: e.target.value }))} placeholder="رقم التواصل" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
             <input value={editForm.image_url || ""} onChange={e => setEditForm(p => ({ ...p, image_url: e.target.value }))} placeholder="رابط الصورة" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "12px", boxSizing: "border-box" }} />
             <div style={{ display: "flex", gap: "8px" }}>
-              <button onClick={saveEdit} style={{ flex: 1, padding: "12px", background: "#27ae60", color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>حفظ</button>
+              <button onClick={saveEdit} style={{ flex: 1, padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>حفظ</button>
               <button onClick={() => setEditingItem(null)} style={{ flex: 1, padding: "12px", background: "#f0f0f0", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
             </div>
           </div>

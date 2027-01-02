@@ -6,13 +6,14 @@ import PollPage from "./PollPage";
 import EventsPage from "./EventsPage";
 import WeatherPage from "./WeatherPage";
 import GalleryPage from "./GalleryPage";
-import PharmacyDutyPage from "./PharmacyDutyPage";
 import ObituaryPage from "@/pages/ObituaryPage";
+import { SECTION_COLORS } from "@/config/sectionColors";
 
-export default function CityServicesPage({ isAdmin, adminRole, editorPerms, darkMode }) {
+export default function CityServicesPage({ isAdmin, adminRole, editorPerms, darkMode, onSectionChange }) {
   const [currentService, setCurrentService] = useState(null);
 
   useEffect(() => {
+    onSectionChange?.(currentService || "cityservices");
     const handleBack = (e) => {
       if (currentService !== null) {
         e.preventDefault();
@@ -29,17 +30,16 @@ export default function CityServicesPage({ isAdmin, adminRole, editorPerms, dark
     return () => {
       window.removeEventListener("popstate", handleBack);
     };
-  }, [currentService]);
+  }, [currentService, onSectionChange]);
 
   const services = [
-    { id: "prayer", label: "أوقات الصلاة", icon: "🕐", color: "#1a8a4a", bg: "#eafaf1" },
-    { id: "pharmacy", label: "مناوبة الصيدليات", icon: "💊", color: "#0891b2", bg: "#ecfeff" },
-    { id: "water", label: "جدول المياه", icon: "💧", color: "#2980b9", bg: "#ebf5fb" },
-    { id: "poll", label: "استطلاع رأي", icon: "📊", color: "#8e44ad", bg: "#f5eef8" },
-    { id: "events", label: "الفعاليات", icon: "🗓️", color: "#d35400", bg: "#fdf2e9" },
-    { id: "weather", label: "الطقس", icon: "🌤️", color: "#1a5276", bg: "#eaf2ff" },
-    { id: "gallery", label: "معرض الصور", icon: "📸", color: "#c0392b", bg: "#fdedec" },
-    { id: "obituary", label: "الوفيات", icon: "🕊️", color: "#10b981", bg: "#eafaf1" },
+    { id: "prayer", label: "أوقات الصلاة", icon: "🕐", bg: "#eafaf1" },
+    { id: "water", label: "جدول المياه", icon: "💧", bg: "#ebf5fb" },
+    { id: "poll", label: "استطلاع رأي", icon: "📊", bg: "#f5eef8" },
+    { id: "events", label: "الفعاليات", icon: "🗓️", bg: "#fdf2e9" },
+    { id: "weather", label: "الطقس", icon: "🌤️", bg: "#eaf2ff" },
+    { id: "gallery", label: "معرض الصور", icon: "📸", bg: "#fdedec" },
+    { id: "obituary", label: "الوفيات", icon: "🕊️", bg: "#eafaf1" },
   ];
 
   if (currentService === "prayer") {
@@ -63,10 +63,6 @@ export default function CityServicesPage({ isAdmin, adminRole, editorPerms, dark
   if (currentService === "obituary") {
     return <ObituaryPage isAdmin={isAdmin} adminRole={adminRole} editorPerms={editorPerms} onBack={() => setCurrentService(null)} />;
   }
-  if (currentService === "pharmacy") {
-    return <PharmacyDutyPage onBack={() => setCurrentService(null)} />;
-  }
-
   return (
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
@@ -76,7 +72,7 @@ export default function CityServicesPage({ isAdmin, adminRole, editorPerms, dark
             onClick={() => setCurrentService(s.id)}
             style={{
               background: darkMode ? "#1e293b" : s.bg,
-              border: `2px solid ${s.color}${darkMode ? "88" : "22"}`,
+              border: `2px solid ${SECTION_COLORS[s.id].primary}${darkMode ? "88" : "22"}`,
               borderRadius: "16px",
               padding: "24px 8px",
               cursor: "pointer",

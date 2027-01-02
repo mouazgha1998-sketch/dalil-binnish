@@ -7,8 +7,10 @@ import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
+import { SECTION_COLORS } from "@/config/sectionColors";
 
 export default function CurrencyCalculator({ onBack, isAdmin, adminRole }) {
+  const sectionColor = SECTION_COLORS.currency;
   const [amount, setAmount] = useState(100);
   const [baseCurrency, setBaseCurrency] = useState("USD");
   const [rates, setRates] = useState({ USD: 1, TRY: 32.5, SYP: 12900, SYP_OLD: 1290000 });
@@ -120,18 +122,18 @@ export default function CurrencyCalculator({ onBack, isAdmin, adminRole }) {
         <button onClick={onBack} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer", padding: 0 }}>
           ←
         </button>
-        <h2 style={{ margin: 0, fontSize: "20px", fontWeight: "800", color: "#1f2937", flex: 1 }}>💱 حاسبة العملات</h2>
+        <h2 style={{ margin: 0, fontSize: "20px", fontWeight: "800", color: sectionColor.strong, flex: 1 }}>💱 حاسبة العملات</h2>
         <button 
           onClick={loadRatesFromSupabase}
           disabled={loading}
-          style={{ background: "#3b82f6", color: "#fff", border: "none", padding: "8px 16px", borderRadius: "8px", fontSize: "12px", fontWeight: "700", cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.6 : 1 }}
+          style={{ background: sectionColor.strong, color: "#fff", border: "none", padding: "8px 16px", borderRadius: "8px", fontSize: "12px", fontWeight: "700", cursor: loading ? "not-allowed" : "pointer", opacity: loading ? 0.6 : 1 }}
         >
           {loading ? "جاري التحديث..." : "🔄 تحديث"}
         </button>
       </div>
 
       {/* معلومات آخر تحديث */}
-      <div style={{ background: "#f0f9ff", borderRadius: "8px", padding: "12px", marginBottom: "20px", fontSize: "12px", color: "#0369a1", textAlign: "center" }}>
+      <div style={{ background: "#f0f9ff", borderRadius: "8px", padding: "12px", marginBottom: "20px", fontSize: "12px", color: sectionColor.strong, textAlign: "center" }}>
         📅 آخر تحديث: {lastUpdate.toLocaleString("ar-SA")}
       </div>
 
@@ -175,9 +177,9 @@ export default function CurrencyCalculator({ onBack, isAdmin, adminRole }) {
               style={{
                 padding: "12px",
                 borderRadius: "8px",
-                border: baseCurrency === curr ? `2px solid ${currencyColors[curr]}` : "2px solid #e5e7eb",
-                background: baseCurrency === curr ? `${currencyColors[curr]}20` : "#fff",
-                color: baseCurrency === curr ? currencyColors[curr] : "#6b7280",
+                border: baseCurrency === curr ? `2px solid ${sectionColor.primary}` : "2px solid #e5e7eb",
+                background: baseCurrency === curr ? `${sectionColor.primary}20` : "#fff",
+                color: baseCurrency === curr ? sectionColor.strong : "#6b7280",
                 fontWeight: baseCurrency === curr ? "700" : "600",
                 cursor: "pointer",
                 fontSize: "12px",
@@ -271,7 +273,7 @@ export default function CurrencyCalculator({ onBack, isAdmin, adminRole }) {
             style={{
               width: "100%",
               padding: "14px",
-              background: saving ? "#10b981" : "#22c55e",
+              background: sectionColor.strong,
               color: "#fff",
               border: "none",
               borderRadius: "10px",

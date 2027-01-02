@@ -7,8 +7,10 @@ import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
+import { SECTION_COLORS } from "@/config/sectionColors";
 // ==================== LOST & FOUND PAGE ====================
 export default function LostFoundPage({ isAdmin, adminRole, editorPerms }) {
+  const sectionColor = SECTION_COLORS.lost;
   const [items,      setItems]      = useState([]);
   const [loading,    setLoading]    = useState(true);
   const [showForm,   setShowForm]   = useState(false);
@@ -50,33 +52,33 @@ export default function LostFoundPage({ isAdmin, adminRole, editorPerms }) {
 
   return (
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
-      <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg,#d35400,#a04000)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+      <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: sectionColor.gradient, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
         <Icon name="plus" size={18} /> {showForm ? "إلغاء" : "أضف مفقود أو موجود"}
       </button>
       {showForm && (
         <div style={{ background: "#fdf2e9", borderRadius: "12px", padding: "16px", marginBottom: "16px", border: "2px solid #f0b27a" }}>
           <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
             {[{ v: "lost", l: "🔍 مفقود" }, { v: "found", l: "✅ موجود" }].map(t => (
-              <button key={t.v} onClick={() => setForm(p => ({ ...p, type: t.v }))} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", cursor: "pointer", background: form.type === t.v ? "#d35400" : "#f0f0f0", color: form.type === t.v ? "#fff" : "#555", fontFamily: "'Cairo', sans-serif", fontWeight: "700", fontSize: "13px" }}>{t.l}</button>
+              <button key={t.v} onClick={() => setForm(p => ({ ...p, type: t.v }))} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", cursor: "pointer", background: form.type === t.v ? sectionColor.strong : "#f0f0f0", color: form.type === t.v ? "#fff" : "#555", fontFamily: "'Cairo', sans-serif", fontWeight: "700", fontSize: "13px" }}>{t.l}</button>
             ))}
           </div>
           <input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="اسم أو وصف مختصر *" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #f0b27a", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
           <textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} placeholder="تفاصيل إضافية" rows={3} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #f0b27a", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", resize: "none", boxSizing: "border-box" }} />
           <input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} placeholder="رقم التواصل *" type="tel" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #f0b27a", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
           <input value={form.image_url} onChange={e => setForm(p => ({ ...p, image_url: e.target.value }))} placeholder="رابط الصورة (اختياري)" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #f0b27a", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box" }} />
-          <button onClick={submitItem} style={{ width: "100%", padding: "12px", background: "#d35400", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إرسال</button>
+          <button onClick={submitItem} style={{ width: "100%", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إرسال</button>
         </div>
       )}
       {isAdmin && (
         <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
           {[{ id: "approved", label: "المنشورة" }, { id: "pending", label: `انتظار (${pending.length})` }].map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)} style={{ flex: 1, padding: "10px", borderRadius: "10px", border: "none", cursor: "pointer", background: tab === t.id ? "#d35400" : "#f0f0f0", color: tab === t.id ? "#fff" : "#555", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700" }}>{t.label}</button>
+            <button key={t.id} onClick={() => setTab(t.id)} style={{ flex: 1, padding: "10px", borderRadius: "10px", border: "none", cursor: "pointer", background: tab === t.id ? sectionColor.strong : "#f0f0f0", color: tab === t.id ? "#fff" : "#555", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700" }}>{t.label}</button>
           ))}
         </div>
       )}
       <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
         {[{ v: "all", l: "الكل" }, { v: "lost", l: "🔍 مفقود" }, { v: "found", l: "✅ موجود" }].map(t => (
-          <button key={t.v} onClick={() => setTypeFilter(t.v)} style={{ flex: 1, padding: "8px", borderRadius: "8px", border: "none", cursor: "pointer", background: typeFilter === t.v ? "#2c3e50" : "#f0f0f0", color: typeFilter === t.v ? "#fff" : "#555", fontFamily: "'Cairo', sans-serif", fontSize: "12px", fontWeight: "700" }}>{t.l}</button>
+          <button key={t.v} onClick={() => setTypeFilter(t.v)} style={{ flex: 1, padding: "8px", borderRadius: "8px", border: "none", cursor: "pointer", background: typeFilter === t.v ? sectionColor.strong : "#f0f0f0", color: typeFilter === t.v ? "#fff" : "#555", fontFamily: "'Cairo', sans-serif", fontSize: "12px", fontWeight: "700" }}>{t.l}</button>
         ))}
       </div>
       {loading ? <div style={{ textAlign: "center", padding: "40px", color: "#888" }}>جاري التحميل...</div> :

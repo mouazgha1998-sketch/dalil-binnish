@@ -8,8 +8,10 @@ import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
 import { sendNotification } from "@/lib/notifications";
+import { SECTION_COLORS } from "@/config/sectionColors";
 
 export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
+  const sectionColor = SECTION_COLORS.news;
   const [news,         setNews]         = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [showForm,     setShowForm]     = useState(false);
@@ -127,7 +129,7 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
         {[{ id: "local", label: "📰 أخبار بنش" }, { id: "external", label: "🌐 أخبار سوريا" }].map(t => (
           <button key={t.id} onClick={() => setNewsTab(t.id)}
             style={{ flex: 1, padding: "10px", borderRadius: "10px", border: "none", cursor: "pointer",
-              background: newsTab === t.id ? "#8e44ad" : "#f0f0f0",
+              background: newsTab === t.id ? sectionColor.strong : "#f0f0f0",
               color: newsTab === t.id ? "#fff" : "#555",
               fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700" }}>
             {t.label}
@@ -139,7 +141,7 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
       {newsTab === "local" && (
         <>
           {canEdit && (
-            <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg,#8e44ad,#6c3483)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+            <button onClick={() => setShowForm(!showForm)} style={{ width: "100%", padding: "12px", background: sectionColor.gradient, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
               <Icon name="plus" size={18} /> {showForm ? "إلغاء" : "إضافة خبر جديد"}
             </button>
           )}
@@ -148,7 +150,7 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
               <input value={form.title} onChange={e => setForm(p => ({ ...p, title: e.target.value }))} placeholder="عنوان الخبر *" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #d2b4de", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
               <textarea value={form.content} onChange={e => setForm(p => ({ ...p, content: e.target.value }))} placeholder="تفاصيل الخبر" rows={4} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #d2b4de", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", resize: "none", boxSizing: "border-box" }} />
               <input value={form.image_url} onChange={e => setForm(p => ({ ...p, image_url: e.target.value }))} placeholder="رابط الصورة (اختياري)" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #d2b4de", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box" }} />
-              <button onClick={addNews} style={{ width: "100%", padding: "12px", background: "#8e44ad", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>نشر الخبر</button>
+              <button onClick={addNews} style={{ width: "100%", padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>نشر الخبر</button>
             </div>
           )}
           {loading
@@ -168,7 +170,7 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
                     </div>
                     <div style={{ fontSize: "11px", color: "#aaa", marginTop: "6px" }}>{formatDate(item.created_at)}</div>
                     {item.content && <div style={{ fontSize: "13px", color: "#555", marginTop: "8px", lineHeight: "1.7", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{item.content}</div>}
-                    <div style={{ fontSize: "12px", color: "#8e44ad", marginTop: "8px", fontWeight: "700" }}>اضغط لقراءة المزيد ▼</div>
+                    <div style={{ fontSize: "12px", color: sectionColor.strong, marginTop: "8px", fontWeight: "700" }}>اضغط لقراءة المزيد ▼</div>
                   </div>
                 </div>
               ))
@@ -180,9 +182,9 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
       {newsTab === "external" && (
         <div>
           <button onClick={loadExternalNews}
-            style={{ width: "100%", padding: "10px", background: "#f5eef8", border: "1.5px solid #d2b4de",
+            style={{ width: "100%", padding: "10px", background: "#f5eef8", border: `1.5px solid ${sectionColor.primary}`,
               borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700",
-              color: "#8e44ad", cursor: "pointer", marginBottom: "14px" }}>
+              color: sectionColor.strong, cursor: "pointer", marginBottom: "14px" }}>
             🔄 تحديث الأخبار
           </button>
           {externalLoading
@@ -206,7 +208,7 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
                       {new Date(item.pubDate).toLocaleDateString("ar-SY", { year: "numeric", month: "long", day: "numeric" })}
                     </div>
                     <div style={{ background: "#f5eef8", borderRadius: "8px", padding: "6px 10px",
-                      fontSize: "11px", color: "#8e44ad", fontWeight: "700", display: "inline-flex",
+                      fontSize: "11px", color: sectionColor.strong, fontWeight: "700", display: "inline-flex",
                       alignItems: "center", gap: "4px" }}>
                       {item.source}
                     </div>
@@ -222,7 +224,7 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
         <div style={{ position: "fixed", inset: 0, background: "#fff", zIndex: 2000, overflowY: "auto", fontFamily: "'Cairo', sans-serif" }}>
           {/* Header */}
           <div style={{ position: "sticky", top: 0, background: "#fff", borderBottom: "1px solid #e5e7eb", padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", zIndex: 2001 }}>
-            <button onClick={() => setSelectedNewsId(null)} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer", color: "#059669" }}>←</button>
+            <button onClick={() => setSelectedNewsId(null)} style={{ background: "none", border: "none", fontSize: "24px", cursor: "pointer", color: sectionColor.strong }}>←</button>
             <div style={{ fontWeight: "700", fontSize: "16px", color: "#1f2937" }}>📰 الخبر الكامل</div>
             <div style={{ width: "24px" }}></div>
           </div>
@@ -353,12 +355,12 @@ export default function NewsPage({ isAdmin, adminRole, editorPerms }) {
       {editingItem && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", padding: "20px" }}>
           <div style={{ background: "#fff", borderRadius: "16px", padding: "20px", width: "100%" }}>
-            <div style={{ fontWeight: "800", fontSize: "16px", marginBottom: "14px", color: "#8e44ad" }}>✏️ تعديل الخبر</div>
+            <div style={{ fontWeight: "800", fontSize: "16px", marginBottom: "14px", color: sectionColor.strong }}>✏️ تعديل الخبر</div>
             <input value={editForm.title || ""} onChange={e => setEditForm(p => ({ ...p, title: e.target.value }))} placeholder="العنوان" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
             <textarea value={editForm.content || ""} onChange={e => setEditForm(p => ({ ...p, content: e.target.value }))} placeholder="المحتوى" rows={4} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", resize: "none", boxSizing: "border-box" }} />
             <input value={editForm.image_url || ""} onChange={e => setEditForm(p => ({ ...p, image_url: e.target.value }))} placeholder="رابط الصورة" style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "12px", boxSizing: "border-box" }} />
             <div style={{ display: "flex", gap: "8px" }}>
-              <button onClick={saveEdit} style={{ flex: 1, padding: "12px", background: "#8e44ad", color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>حفظ</button>
+              <button onClick={saveEdit} style={{ flex: 1, padding: "12px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>حفظ</button>
               <button onClick={() => setEditingItem(null)} style={{ flex: 1, padding: "12px", background: "#f0f0f0", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
             </div>
           </div>

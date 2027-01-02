@@ -7,8 +7,10 @@ import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
+import { SECTION_COLORS } from "@/config/sectionColors";
 
 export default function RealEstatePage({ isAdmin, adminRole, editorPerms }) {
+  const sectionColor = SECTION_COLORS.realestate;
   const [items,     setItems]    = useState([]);
   const [loading,   setLoading]  = useState(true);
   const [showForm,  setShowForm] = useState(false);
@@ -67,7 +69,7 @@ export default function RealEstatePage({ isAdmin, adminRole, editorPerms }) {
       {/* زر الإضافة */}
       <button onClick={() => setShowForm(!showForm)} style={{
         width: "100%", padding: "12px",
-        background: "linear-gradient(135deg,#8e44ad,#6c3483)",
+        background: sectionColor.gradient,
         color: "#fff", border: "none", borderRadius: "12px",
         fontFamily: "'Cairo', sans-serif", fontSize: "14px",
         fontWeight: "700", cursor: "pointer", marginBottom: "16px",
@@ -93,7 +95,7 @@ export default function RealEstatePage({ isAdmin, adminRole, editorPerms }) {
               <button key={t.v} onClick={() => setForm(p => ({ ...p, type: t.v }))} style={{
                 flex: 1, padding: "10px", borderRadius: "8px", border: "none",
                 cursor: "pointer",
-                background: form.type === t.v ? "#8e44ad" : "#f0f0f0",
+                background: form.type === t.v ? sectionColor.strong : "#f0f0f0",
                 color: form.type === t.v ? "#fff" : "#555",
                 fontFamily: "'Cairo', sans-serif", fontWeight: "700", fontSize: "13px"
               }}>{t.l}</button>
@@ -121,7 +123,7 @@ export default function RealEstatePage({ isAdmin, adminRole, editorPerms }) {
             style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #d2b4de", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", resize: "none", boxSizing: "border-box" }} />
 
           <button onClick={submitItem} style={{
-            width: "100%", padding: "12px", background: "#8e44ad",
+            width: "100%", padding: "12px", background: sectionColor.strong,
             color: "#fff", border: "none", borderRadius: "8px",
             fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer"
           }}>إرسال الإعلان</button>
@@ -135,7 +137,7 @@ export default function RealEstatePage({ isAdmin, adminRole, editorPerms }) {
             <button key={t.id} onClick={() => setTab(t.id)} style={{
               flex: 1, padding: "10px", borderRadius: "10px", border: "none",
               cursor: "pointer",
-              background: tab === t.id ? "#8e44ad" : "#f0f0f0",
+              background: tab === t.id ? sectionColor.strong : "#f0f0f0",
               color: tab === t.id ? "#fff" : "#555",
               fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700"
             }}>{t.label}</button>
@@ -149,7 +151,7 @@ export default function RealEstatePage({ isAdmin, adminRole, editorPerms }) {
           <button key={t.v} onClick={() => setTypeFilter(t.v)} style={{
             flex: 1, padding: "8px", borderRadius: "8px", border: "none",
             cursor: "pointer",
-            background: typeFilter === t.v ? "#6c3483" : "#f0f0f0",
+            background: typeFilter === t.v ? sectionColor.strong : "#f0f0f0",
             color: typeFilter === t.v ? "#fff" : "#555",
             fontFamily: "'Cairo', sans-serif", fontSize: "12px", fontWeight: "700"
           }}>{t.l}</button>

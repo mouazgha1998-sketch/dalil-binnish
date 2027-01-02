@@ -7,8 +7,10 @@ import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
+import { SECTION_COLORS } from "@/config/sectionColors";
 
 export default function DriverLikeButton({ driverId }) {
+  const sectionColor = SECTION_COLORS.transport;
   const [likes, setLikes] = useState(0);
   const [liked, setLiked] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -63,14 +65,14 @@ export default function DriverLikeButton({ driverId }) {
     <button onClick={toggleLike} disabled={loading}
       style={{ 
         position: "absolute", top: "8px", right: "8px", 
-        background: liked ? "#e8f0fe" : "#fff", 
-        border: liked ? "1.5px solid #1877f2" : "1.5px solid #ddd", 
+        background: liked ? `${sectionColor.primary}20` : "#fff",
+        border: liked ? `1.5px solid ${sectionColor.primary}` : "1.5px solid #ddd",
         borderRadius: "20px", padding: "6px 12px", 
         cursor: loading ? "wait" : "pointer", 
         display: "flex", alignItems: "center", gap: "5px", 
         fontSize: "13px", fontWeight: "700", 
         fontFamily: "'Cairo', sans-serif", 
-        color: liked ? "#1877f2" : "#65676b", 
+        color: liked ? sectionColor.strong : "#65676b",
         boxShadow: "0 2px 8px rgba(0,0,0,.2)", 
         userSelect: "none", zIndex: 10,
         transition: "all 0.2s",

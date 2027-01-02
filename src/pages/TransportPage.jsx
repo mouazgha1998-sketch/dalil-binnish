@@ -8,7 +8,9 @@ import { savePendingRequest } from "@/lib/pendingRequests";
 import { relativeTime } from "@/lib/date";
 import Icon from "@/components/common/Icon";
 import DriverLikeButton from "@/pages/DriverLikeButton";
+import { SECTION_COLORS } from "@/config/sectionColors";
 export default function TransportPage({ isAdmin, adminRole, editorPerms }) {
+  const sectionColor = SECTION_COLORS.transport;
   const [categories,    setCategories]   = useState([]);
   const [drivers,       setDrivers]      = useState([]);
   const [loading,       setLoading]      = useState(true);
@@ -80,8 +82,8 @@ if (cats && cats.length > 0) setExpandedCat(null);
     <div style={{ padding: "16px", fontFamily: "'Cairo', sans-serif" }}>
       {canEdit && (
         <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
-          <button onClick={() => { setShowCatForm(!showCatForm); setShowDrvForm(false); }} style={{ flex: 1, padding: "11px", background: "linear-gradient(135deg,#1a5276,#154360)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}><Icon name="plus" size={16} /> فئة جديدة</button>
-          <button onClick={() => { setShowDrvForm(!showDrvForm); setShowCatForm(false); }} style={{ flex: 1, padding: "11px", background: "linear-gradient(135deg,#c0392b,#922b21)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}><Icon name="plus" size={16} /> سائق جديد</button>
+          <button onClick={() => { setShowCatForm(!showCatForm); setShowDrvForm(false); }} style={{ flex: 1, padding: "11px", background: sectionColor.gradient, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}><Icon name="plus" size={16} /> فئة جديدة</button>
+          <button onClick={() => { setShowDrvForm(!showDrvForm); setShowCatForm(false); }} style={{ flex: 1, padding: "11px", background: sectionColor.gradient, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "13px", fontWeight: "700", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}><Icon name="plus" size={16} /> سائق جديد</button>
         </div>
       )}
       {canEdit && showCatForm && (
@@ -89,10 +91,10 @@ if (cats && cats.length > 0) setExpandedCat(null);
           <input placeholder="اسم الفئة" value={catForm.name} onChange={e => setCatForm(p => ({ ...p, name: e.target.value }))} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1.5px solid #aed6f1", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box" }} />
           <input placeholder="الترتيب" type="number" value={catForm.sort_order} onChange={e => setCatForm(p => ({ ...p, sort_order: parseInt(e.target.value) || 0 }))} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1.5px solid #aed6f1", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box" }} />
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "10px" }}>
-            {ICONS.map(ic => <button key={ic} onClick={() => setCatForm(p => ({ ...p, icon: ic }))} style={{ width: "38px", height: "38px", fontSize: "20px", border: catForm.icon === ic ? "2px solid #1a5276" : "2px solid #ddd", borderRadius: "8px", background: catForm.icon === ic ? "#d6eaf8" : "#fff", cursor: "pointer" }}>{ic}</button>)}
+            {ICONS.map(ic => <button key={ic} onClick={() => setCatForm(p => ({ ...p, icon: ic }))} style={{ width: "38px", height: "38px", fontSize: "20px", border: catForm.icon === ic ? `2px solid ${sectionColor.primary}` : "2px solid #ddd", borderRadius: "8px", background: catForm.icon === ic ? "#d6eaf8" : "#fff", cursor: "pointer" }}>{ic}</button>)}
           </div>
           <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={addCategory} style={{ flex: 1, padding: "11px", background: "#1a5276", color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إضافة</button>
+            <button onClick={addCategory} style={{ flex: 1, padding: "11px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إضافة</button>
             <button onClick={() => setShowCatForm(false)} style={{ flex: 1, padding: "11px", background: "#f0f0f0", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
           </div>
         </div>
@@ -107,7 +109,7 @@ if (cats && cats.length > 0) setExpandedCat(null);
           <input placeholder="رقم الهاتف" value={driverForm.phone} onChange={e => setDriverForm(p => ({ ...p, phone: e.target.value }))} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1.5px solid #f1948a", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box", direction: "ltr" }} />
           <input placeholder="رابط صورة (اختياري)" value={driverForm.image_url} onChange={e => setDriverForm(p => ({ ...p, image_url: e.target.value }))} style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1.5px solid #f1948a", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box" }} />
           <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={addDriver} style={{ flex: 1, padding: "11px", background: "#c0392b", color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إضافة</button>
+            <button onClick={addDriver} style={{ flex: 1, padding: "11px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", fontWeight: "700", cursor: "pointer" }}>إضافة</button>
             <button onClick={() => setShowDrvForm(false)} style={{ flex: 1, padding: "11px", background: "#f0f0f0", border: "none", borderRadius: "10px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
           </div>
         </div>
@@ -120,7 +122,7 @@ if (cats && cats.length > 0) setExpandedCat(null);
         const isOpen     = expandedCat === cat.id;
         return (
           <div key={cat.id} style={{ marginBottom: "14px", borderRadius: "16px", overflow: "hidden", border: "1.5px solid #e8e8e8", background: "#fff", boxShadow: "0 2px 10px rgba(0,0,0,.07)" }}>
-            <div onClick={() => setExpandedCat(isOpen ? null : cat.id)} style={{ display: "flex", alignItems: "center", padding: "14px 16px", cursor: "pointer", background: isOpen ? "linear-gradient(135deg,#c0392b,#922b21)" : "#f8f8f8" }}>
+            <div onClick={() => setExpandedCat(isOpen ? null : cat.id)} style={{ display: "flex", alignItems: "center", padding: "14px 16px", cursor: "pointer", background: isOpen ? sectionColor.gradient : "#f8f8f8" }}>
               <span style={{ fontSize: "24px", marginLeft: "10px" }}>{cat.icon}</span>
               <span style={{ flex: 1, fontWeight: "800", fontSize: "15px", color: isOpen ? "#fff" : "#333" }}>{cat.name}</span>
               <span style={{ fontSize: "12px", color: isOpen ? "rgba(255,255,255,.7)" : "#aaa", marginLeft: "8px" }}>{catDrivers.length} سائق</span>

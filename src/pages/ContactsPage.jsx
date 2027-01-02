@@ -6,8 +6,10 @@ import { getErrorMessage } from "@/lib/errors";
 import { canDo } from "@/lib/auth";
 import { savePendingRequest } from "@/lib/pendingRequests";
 import Icon from "@/components/common/Icon";
+import { SECTION_COLORS } from "@/config/sectionColors";
 
 export default function ContactsPage({ isAdmin, adminRole, editorPerms }) {
+  const sectionColor = SECTION_COLORS.contacts;
   const [categories, setCategories] = useState([]);
   const [contacts,   setContacts]   = useState([]);
   const [search,     setSearch]     = useState("");
@@ -158,7 +160,7 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
                 </button>
               </a>
               <a href={`tel:${selectedContact.phone}`} style={{ textDecoration: "none" }}>
-                <button style={{ padding: "12px", background: "#059669", color: "#fff", border: "none", borderRadius: "10px", fontWeight: "800", cursor: "pointer" }}>
+                <button style={{ padding: "12px", background: sectionColor.primary, color: "#fff", border: "none", borderRadius: "10px", fontWeight: "800", cursor: "pointer" }}>
                   اتصال
                 </button>
               </a>
@@ -190,7 +192,7 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
       <input value={search} onChange={e => setSearch(e.target.value)} placeholder="🔍 ابحث عن اسم أو رقم..."
         style={{ width: "100%", padding: "12px 16px", borderRadius: "12px", border: "2px solid #e8e8e8", fontFamily: "'Cairo', sans-serif", fontSize: "14px", outline: "none", boxSizing: "border-box", background: "#f8f9fa", marginBottom: "16px" }} />
       {canEdit && (
-        <button onClick={() => setShowAddCat(true)} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg,#059669,#047857)", color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+        <button onClick={() => setShowAddCat(true)} style={{ width: "100%", padding: "12px", background: sectionColor.gradient, color: "#fff", border: "none", borderRadius: "12px", fontFamily: "'Cairo', sans-serif", fontSize: "14px", fontWeight: "700", cursor: "pointer", marginBottom: "16px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
           <Icon name="plus" size={18} /> إضافة قائمة جديدة
         </button>
       )}
@@ -199,7 +201,7 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
           <input value={newCatName} onChange={e => setNewCatName(e.target.value)} placeholder="اسم القائمة الجديدة"
             style={{ width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #aed6f1", fontFamily: "'Cairo', sans-serif", marginBottom: "10px", boxSizing: "border-box" }} />
           <div style={{ display: "flex", gap: "8px" }}>
-            <button onClick={addCategory} style={{ flex: 1, padding: "10px", background: "#059669", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: "pointer", fontWeight: "700" }}>حفظ</button>
+            <button onClick={addCategory} style={{ flex: 1, padding: "10px", background: sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: "pointer", fontWeight: "700" }}>حفظ</button>
             <button onClick={() => setShowAddCat(false)} style={{ flex: 1, padding: "10px", background: "#e8e8e8", color: "#555", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
           </div>
         </div>
@@ -210,14 +212,14 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
           const isOpen = openCats[cat.id];
           return (
             <div key={cat.id} style={{ marginBottom: "10px", borderRadius: "14px", overflow: "hidden", border: "1.5px solid #e8e8e8", background: "#fff" }}>
-              <div onClick={() => toggleCat(cat.id)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", cursor: "pointer", background: isOpen ? "#ebf5fb" : "#fff" }}>
+              <div onClick={() => toggleCat(cat.id)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", cursor: "pointer", background: isOpen ? sectionColor.strong : "#fff" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <span style={{ fontWeight: "700", fontSize: "14px", color: "#2c3e50" }}>{cat.name}</span>
-                  <span style={{ background: "#2980b9", color: "#fff", borderRadius: "20px", padding: "1px 8px", fontSize: "11px", fontWeight: "700" }}>{catContacts.length}</span>
+                  <span style={{ fontWeight: "700", fontSize: "14px", color: isOpen ? "#fff" : "#2c3e50" }}>{cat.name}</span>
+                  <span style={{ background: sectionColor.primary, color: "#fff", borderRadius: "20px", padding: "1px 8px", fontSize: "11px", fontWeight: "700" }}>{catContacts.length}</span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                   {canEdit && <>
-                    <button onClick={e => { e.stopPropagation(); setAddingContact(cat.id); }} style={{ background: "#d1fae5", border: "none", borderRadius: "8px", padding: "5px 8px", cursor: "pointer" }}><Icon name="plus" size={14} color="#059669" /></button>
+                    <button onClick={e => { e.stopPropagation(); setAddingContact(cat.id); }} style={{ background: "#d1fae5", border: "none", borderRadius: "8px", padding: "5px 8px", cursor: "pointer" }}><Icon name="plus" size={14} color={sectionColor.primary} /></button>
                     <button onClick={e => { e.stopPropagation(); deleteCategory(cat.id); }} style={{ background: "#fdedec", border: "none", borderRadius: "8px", padding: "5px 8px", cursor: "pointer" }}><Icon name="trash" size={14} color="#c0392b" /></button>
                   </>}
                   <Icon name={isOpen ? "chevronUp" : "chevronDown"} size={18} color="#888" />
@@ -234,7 +236,7 @@ const toggleCat = id => setOpenCats(p => ({ [id]: !p[id] }));
                           <textarea value={newContact.description} onChange={e => setNewContact(p => ({ ...p, description: e.target.value }))} placeholder="وصف جهة الاتصال (اختياري)" rows={2}
                             style={{ width: "100%", padding: "8px", borderRadius: "8px", border: "1px solid #ddd", fontFamily: "'Cairo', sans-serif", marginBottom: "8px", boxSizing: "border-box" }} />
                       <div style={{ display: "flex", gap: "8px" }}>
-                            <button onClick={() => addContact(cat.id)} disabled={savingContact} style={{ flex: 1, padding: "8px", background: savingContact ? "#94d3b6" : "#059669", color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: savingContact ? "not-allowed" : "pointer", fontWeight: "700" }}>{savingContact ? 'جاري الحفظ...' : (editingContactId ? 'حفظ التعديل' : 'حفظ')}</button>
+                            <button onClick={() => addContact(cat.id)} disabled={savingContact} style={{ flex: 1, padding: "8px", background: savingContact ? "#94d3b6" : sectionColor.strong, color: "#fff", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: savingContact ? "not-allowed" : "pointer", fontWeight: "700" }}>{savingContact ? 'جاري الحفظ...' : (editingContactId ? 'حفظ التعديل' : 'حفظ')}</button>
                             <button onClick={() => { setAddingContact(null); setNewContact({ name: "", phone: "", description: "" }); setEditingContactId(null); }} style={{ flex: 1, padding: "8px", background: "#e8e8e8", border: "none", borderRadius: "8px", fontFamily: "'Cairo', sans-serif", cursor: "pointer" }}>إلغاء</button>
                       </div>
                     </div>

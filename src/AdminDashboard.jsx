@@ -1,6 +1,5 @@
 // ==================== ADMIN DASHBOARD PAGE ====================
 import React, { useState, useEffect } from "react";
-import PharmacyScheduleImage from "./PharmacyScheduleImage";
 
 // Icon Component
 const Icon = ({ name, size = 20, color = "currentColor" }) => {
@@ -851,19 +850,6 @@ export default function AdminDashboard({ onBack, isAdmin, adminRole, supabase })
           />
         </AccordionItem>
 
-        {/* 7. Pharmacy Schedule Images */}
-        <AccordionItem
-          id="pharmacy"
-          icon="💊"
-          title="مناوبة الصيدليات"
-          isOpen={expandedItem === "pharmacy"}
-          onToggle={() => toggleAccordion("pharmacy")}
-        >
-          <PharmacyScheduleImage
-            supabase={supabase}
-            darkMode={darkMode}
-          />
-        </AccordionItem>
       </div>
     </div>
   );
